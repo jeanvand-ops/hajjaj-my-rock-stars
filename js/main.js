@@ -227,6 +227,12 @@ s3.to(".s3__base", { filter: "grayscale(0.6) brightness(0.7)", duration: 1 })   
   .to(".s3__quote", { opacity: 1, duration: .5 }, "<")
   .to({}, { duration: 1 });                                                                // respiration
 
+// interaction : un clic sur une couche amène le scroll jusqu'à elle
+document.querySelectorAll(".s3__btn").forEach((b, i) => b.addEventListener("click", () => {
+  const st = s3.scrollTrigger, y = st.start + (st.end - st.start) * ((i + .6) / 5.5);
+  if (lenis) lenis.scrollTo(y, { duration: 1.4 }); else window.scrollTo({ top: y, behavior: "smooth" });
+}));
+
 /* ---------- Scène 4 : la nuit gnawa, puis Acid Arab ---------- */
 const s4el = document.querySelector(".s4");
 const wave = document.getElementById("wave");
