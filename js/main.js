@@ -145,13 +145,13 @@ document.getElementById("enter").addEventListener("click", () => {
   window.scrollTo({ top: window.innerHeight * 1.4, behavior: reduce ? "auto" : "smooth" });
 });
 
-/* ---------- Scène 3 : anatomie, 4 faders = 4 couches ---------- */
+/* ---------- Scène 3 : la séance, 4 faders = 4 couches, puis le flash ---------- */
 const faders = document.querySelectorAll(".s3__faders li");
 const s3 = gsap.timeline({
   scrollTrigger: {
     trigger: ".s3", start: "top top", end: "bottom bottom", scrub: 1,
     onUpdate(self) {
-      const step = Math.min(3, Math.floor(self.progress * 4.4));
+      const step = Math.min(3, Math.floor(self.progress * 5.5));
       faders.forEach((li, i) => li.classList.toggle("is-on", i <= step));
     }
   }
@@ -159,25 +159,34 @@ const s3 = gsap.timeline({
 s3.to(".s3__base", { filter: "grayscale(0.6) brightness(0.7)", duration: 1 })              // 1. le fond
   .to(".s3__color", { clipPath: "inset(9% 13% 9% 13%)", duration: 1 })                    // 2. le modèle
   .to(".s3__color", { filter: "saturate(1.15)", duration: 1 })                              // 3. le stylisme
-  .to(".s3__frame", { opacity: 1, duration: 1 })                                           // 4. le cadre
-  .to(".s3__quote", { opacity: 1, duration: .5 });
+  .to(".s3__frame", { opacity: 1, duration: 1 })                                           // 4. le cadre de canettes
+  .to(".s3__flash", { opacity: .95, duration: .08 })                                       // clic !
+  .to(".s3__flash", { opacity: 0, duration: .6 })
+  .to(".s3__quote", { opacity: 1, duration: .5 }, "<")
+  .to({}, { duration: 1 });                                                                // respiration
 
-/* ---------- Scène 4 : forme d'onde + instruments qui entrent un par un ---------- */
+/* ---------- Scène 4 : la nuit gnawa, puis Acid Arab ---------- */
+const s4el = document.querySelector(".s4");
 const wave = document.getElementById("wave");
 const BARS = 64;
 for (let i = 0; i < BARS; i++) wave.appendChild(document.createElement("span"));
 const bars = wave.children;
 const instruments = document.querySelectorAll(".s4__instruments li");
-const crate = gsap.utils.toArray(".s4__crate img");
+const crate = gsap.utils.toArray(".s4__crate figure");
+const halos = gsap.utils.toArray(".s4__halos span");
 let layers = 0; // nombre d'instruments entrés
 
 ScrollTrigger.create({
   trigger: ".s4", start: "top top", end: "bottom bottom",
   onUpdate(self) {
-    layers = Math.min(4, Math.floor(self.progress * 5));
+    const p = self.progress;
+    layers = Math.min(4, Math.floor(p * 6));
     instruments.forEach((li, i) => li.classList.toggle("is-on", i < layers));
-    const pic = Math.min(crate.length - 1, Math.floor(self.progress * crate.length));
-    crate.forEach((img, i) => gsap.to(img, { opacity: i === pic ? 1 : 0, rotation: i === pic ? (i % 2 ? 3 : -3) : 0, duration: .4, overwrite: true }));
+    halos.forEach((h, i) => gsap.to(h, { opacity: Math.min(.55, Math.max(0, p * 2.2 - i * .12)), duration: .4, overwrite: true }));
+    s4el.classList.toggle("is-acid", layers >= 4);
+    gsap.to(".s4__band", { opacity: layers >= 4 ? .45 : 0, duration: .6, overwrite: true });
+    const pic = layers >= 4 ? Math.min(crate.length - 1, Math.floor((p - 4 / 6) * 3 * crate.length)) : -1;
+    crate.forEach((f, i) => gsap.to(f, { opacity: i === pic ? 1 : 0, rotation: i === pic ? (i % 2 ? 3 : -3) : 0, duration: .4, overwrite: true }));
   }
 });
 gsap.ticker.add((t) => {
@@ -186,17 +195,39 @@ gsap.ticker.add((t) => {
   const kick = Math.pow(1 - (beat % 1), 4);
   for (let i = 0; i < BARS; i++) {
     const x = i / BARS;
-    let h = 0.06;
+    let h = 0.04;
     if (layers >= 1) h += 0.25 * Math.abs(Math.sin(beat * Math.PI * 4 + i)) * ((i % 3) === 0);  // qraqeb
     if (layers >= 2) h += 0.35 * kick * Math.exp(-Math.pow((x - .5) * 3, 2));                  // tbel
     if (layers >= 3) h += 0.2 * (0.5 + 0.5 * Math.sin(beat * 1.5 + x * 12));                   // guembri
-    if (layers >= 4) h += 0.3 * kick * (0.6 + 0.4 * Math.sin(x * 30));                          // basses
+    if (layers >= 4) h += 0.35 * kick * (0.6 + 0.4 * Math.sin(x * 30));                         // Acid Arab
     bars[i].style.height = Math.min(100, h * 100) + "%";
   }
 });
 
-/* ---------- Scène 5 : la pochette arrive ---------- */
-gsap.from(".s5__sleeve", { scrollTrigger: { trigger: ".s5", start: "top 80%", end: "top 30%", scrub: 1 }, x: -200, rotation: -20, opacity: 0 });
+/* ---------- Scène 5 : le cadre de canettes vide, ta place ---------- */
+const frame = document.getElementById("frame");
+const frameCans = [];
+const per = { top: 7, side: 9 };
+const pos = [];
+for (let i = 0; i < per.top; i++) pos.push([4 + i * (83 / (per.top - 1)), 1]);           // haut
+for (let i = 0; i < per.top; i++) pos.push([4 + i * (83 / (per.top - 1)), 85]);          // bas
+for (let i = 1; i < per.side - 1; i++) pos.push([2, 1 + i * (84 / (per.side - 1))]);       // gauche
+for (let i = 1; i < per.side - 1; i++) pos.push([89, 1 + i * (84 / (per.side - 1))]);      // droite
+const gnawaCols = ["#1d4fd8", "#1fa64a", "#e5322d", "#ffd22e", "#8e5bd8", "#111"];
+pos.forEach(([x, y], i) => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 60 110"); svg.classList.add("can");
+  svg.innerHTML = '<use href="#can"/>';
+  svg.style.left = x + "%"; svg.style.top = y + "%";
+  svg.style.setProperty("--can-body", gnawaCols[i % gnawaCols.length]);
+  svg.style.setProperty("--can-band", "#f6efe3");
+  frame.appendChild(svg); frameCans.push(svg);
+});
+gsap.from(frameCans, {
+  scrollTrigger: { trigger: ".s5", start: "top 85%", end: "top 25%", scrub: 1 },
+  y: -120, opacity: 0, rotation: () => gsap.utils.random(-90, 90), stagger: { each: .03, from: "random" }
+});
+gsap.from(".s5__info > *", { scrollTrigger: { trigger: ".s5", start: "top 70%", end: "top 20%", scrub: 1 }, y: 40, opacity: 0, stagger: .1 });
 
 /* ---------- Son : boucle de substitution générée en Web Audio ----------
    À remplacer par un extrait d'Acid Arab (assets/audio/) si vous en avez un.

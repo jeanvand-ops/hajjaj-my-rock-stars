@@ -6,12 +6,13 @@ Projet étudiant, workshop LISAA, décembre 2026. **Usage strictement pédagogiq
 Concept « Le sound system » : la page est une mixtape. Chaque scène est une piste de la tracklist fixe en haut,
 le scroll fait office de tête de lecture et sa vitesse fait monter le tempo (BPM) des animations et du son.
 
-## Scènes
-1. Intro : un vinyle tourne au scroll et s'ouvre sur *Billie Eilish, 2019/1440*.
-2. Andy Wahloo : « Warhol » bascule en « Wahloo », flyers des années sound system.
-3. Anatomie : *Keziah Jones, 2011/1432* se construit en 4 couches (fond, modèle, stylisme, cadre), pilotées par 4 faders.
-4. Acid Arab : forme d'onde au BPM, qraqeb, tbel, guembri et machines entrent un par un.
-5. Billets : la pochette, les infos pratiques et le bouton de réservation.
+## Scènes (V1, d'après le storyboard)
+Fil rouge : *andi walou*, « je n'ai rien du tout ». Une canette jetée grandit au fil du scroll jusqu'à devenir le cadre de ses portraits.
+1. Andi walou, l'exil : Larache, Londres en noir et blanc, le racisme des années 1970, la canette écrasée.
+2. La tribu : sound system de Kentish Town, Camden, « Andy Wahloo », retour du gnawa.
+3. La séance : *Keziah Jones, 2011/1432* en 4 couches (fond, modèle, stylisme, cadre), puis le flash.
+4. La nuit : la lila gnawa, qraqeb, tbel, guembri, puis Acid Arab et les portraits.
+5. Le salon est ouvert : un cadre de canettes vide, « Ta place », infos pratiques, « Prendre ma place ».
 
 ## Lancer en local
 Ouvrir `index.html` dans un navigateur, ou `python3 -m http.server` puis http://localhost:8000.
