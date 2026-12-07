@@ -50,98 +50,97 @@ const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4, 7, 6)
 const rim = new THREE.DirectionalLight(0xffd7a8, 2.5); rim.position.set(-5, 3, -6); scene.add(rim);
 const warm = new THREE.PointLight(0xff9a3c, 0, 8); warm.position.set(0, -0.2, 0.6); scene.add(warm);   // la braise du thé
 
-/* ================= Le verre beldi ================= */
+/* ================= Le bidon d'huile bleu ================= */
+/* Un bidon métallique comme ceux qu'il récupère au souk pour ses cadres et ses tabourets,
+   ouvert et transformé en gobelet. La marque est détournée, comme il le fait :
+   « والو / WAHLOO » (walou : rien), avec un emblème inventé. Aucun vrai logo. */
 const V = (x, y) => new THREE.Vector2(x, y);
-const H = 2.2;                                     // hauteur du verre
-const outer = new THREE.SplineCurve([V(0.0, 0), V(0.5, 0), V(0.56, 0.03), V(0.57, 0.12), V(0.6, 0.6), V(0.68, 1.4), V(0.76, H - 0.02)]).getSpacedPoints(70);
-const innerP = new THREE.SplineCurve([V(0.715, H - 0.02), V(0.63, 1.4), V(0.555, 0.6), V(0.52, 0.32), V(0.4, 0.26), V(0.0, 0.25)]).getSpacedPoints(70);
-const rimP = [V(0.76, H - 0.02), V(0.755, H), V(0.735, H + 0.008), V(0.715, H - 0.02)];
-const profile = [...outer, ...rimP.slice(1, 3), ...innerP];
+const H = 1.95, R = 0.66;
+const Y0 = 0.27, Y1 = H - 0.27;                    // zone imprimée (étiquette + stickers)
 const SEG = mobile ? 96 : 160;
-const glassGeo = new THREE.LatheGeometry(profile, SEG); glassGeo.translate(0, -H / 2, 0);
+const lathe = (pts, phiStart = 0) => { const g = new THREE.LatheGeometry(pts, SEG, phiStart); g.translate(0, -H / 2, 0); return g; };
+const smooth = (pts, n) => new THREE.SplineCurve(pts).getSpacedPoints(n);
+const bead = (y) => [V(R, y - 0.04), V(R + 0.016, y - 0.012), V(R + 0.016, y + 0.012), V(R, y + 0.04)];
 
-const glassMat = new THREE.MeshPhysicalMaterial({
-  color: 0xf3fbf6, transmission: 1, thickness: 0.35, roughness: 0.03, ior: 1.5,
-  attenuationColor: new THREE.Color(0xd8f0df), attenuationDistance: 3, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02,
-  side: THREE.DoubleSide, envMapIntensity: 1.2
-});
-const glass = new THREE.Group();
-const glassMesh = new THREE.Mesh(glassGeo, glassMat); glass.add(glassMesh);
+const paint = new THREE.MeshPhysicalMaterial({ color: 0x2149c9, metalness: 0.55, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.06 });
+const tinInside = new THREE.MeshPhysicalMaterial({ color: 0xc8ccd3, metalness: 1, roughness: 0.32, side: THREE.DoubleSide });
+const glass = new THREE.Group();                   // (nom historique : l'objet du récit)
+// fond serti + premier jonc
+glass.add(new THREE.Mesh(lathe(smooth([V(0.0001, 0.03), V(R - 0.08, 0.03), V(R - 0.03, 0.002), V(R + 0.014, 0.014), V(R + 0.018, 0.05), V(R, 0.085), ...bead(0.17), V(R, Y0)], 60)), paint));
+// haut : jonc, bord roulé, puis l'intérieur en fer-blanc
+glass.add(new THREE.Mesh(lathe(smooth([V(R, Y1), ...bead(H - 0.17), V(R, H - 0.075), V(R + 0.02, H - 0.035), V(R + 0.014, H + 0.002), V(R - 0.012, H + 0.004), V(R - 0.024, H - 0.03)], 60)), paint));
+glass.add(new THREE.Mesh(lathe([V(R - 0.024, H - 0.03), V(R - 0.024, 0.1), V(R - 0.05, 0.07), V(0.0001, 0.07)]), tinInside));
+// la paroi imprimée
+const wallPts = []; for (let i = 0; i <= 30; i++) wallPts.push(V(R, Y0 + (Y1 - Y0) * i / 30));
+const body = new THREE.Mesh(lathe(wallPts, Math.PI), paint);   // u = 0,5 face à la caméra
+glass.add(body);
 scene.add(glass);
 
-// filet doré sous le bord, comme sur les verres beldi
-const gold = new THREE.MeshPhysicalMaterial({ color: 0xe6b24a, metalness: 1, roughness: 0.25 });
-const radiusAt = (y) => { // rayon extérieur à une hauteur (y de 0 à H)
-  for (let i = 1; i < outer.length; i++) if (outer[i].y >= y) { const a = outer[i - 1], b = outer[i]; return a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y || 1)); }
-  return outer[outer.length - 1].x;
-};
-for (const y of [H - 0.16, H - 0.24]) {
-  const r = radiusAt(y);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.004, y > H - 0.2 ? 0.012 : 0.006, 8, SEG), gold);
-  ring.rotation.x = Math.PI / 2; ring.position.y = y - H / 2; glass.add(ring);
-}
-
-/* ================= Les stickers ================= */
-const Y0 = 0.32, Y1 = H - 0.34;                   // zone d'étiquettes sur la paroi
-const sOuter = []; for (let i = 0; i <= 40; i++) { const y = Y0 + (Y1 - Y0) * (i / 40); sOuter.push(V(radiusAt(y) + 0.006, y)); }
-const stickGeo = new THREE.LatheGeometry(sOuter, SEG, Math.PI * 0.5, Math.PI * 2); stickGeo.translate(0, -H / 2, 0);
-const SW = mobile ? 2048 : 4096, SH = Math.round(SW * (Y1 - Y0) / (2 * Math.PI * 0.68));
+/* ================= L'impression : marque détournée + stickers ================= */
+const SW = mobile ? 2048 : 4096, SH = Math.round(SW * (Y1 - Y0) / (2 * Math.PI * R));
 const sc = document.createElement("canvas"); sc.width = SW; sc.height = SH;
-const bc = document.createElement("canvas"); bc.width = SW; bc.height = SH;   // dos des stickers (papier blanc)
 const stickTex = new THREE.CanvasTexture(sc); stickTex.colorSpace = THREE.SRGBColorSpace; stickTex.anisotropy = 8;
-const backTex = new THREE.CanvasTexture(bc); backTex.anisotropy = 8;
-const stickMat = new THREE.MeshPhysicalMaterial({ map: stickTex, alphaTest: 0.5, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
-const backMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, alphaMap: backTex, alphaTest: 0.5, roughness: 0.8, side: THREE.BackSide });
-glass.add(new THREE.Mesh(stickGeo, stickMat));   // vus de dos à travers le verre, comme sur un vrai verre
-
+const bodyPaint = paint.clone(); bodyPaint.map = stickTex; bodyPaint.color.set(0xffffff);
+body.material = bodyPaint;
 const C = { red: "#e5322d", yellow: "#ffd22e", green: "#1fa64a", blue: "#1d4fd8", pink: "#f06ba8", mauve: "#8e5bd8", cream: "#fff8ea", ink: "#141414", lime: "#d8f53a" };
-// chaque sticker arrive à un moment du récit (dans l'ordre de la scène 2)
 const STICKERS = [
-  { t: "KENTISH TOWN", s: "SOUND SYSTEM", bg: C.yellow, fg: C.ink, u: .03, v: .30, r: -.12, shape: "pill" },
-  { t: "REGGAE", s: "DUB · HIP-HOP", bg: C.green, fg: C.cream, u: .16, v: .68, r: .18, shape: "round" },
-  { t: "CAMDEN", s: "LA BOUTIQUE", bg: C.blue, fg: C.yellow, u: .27, v: .26, r: .08, shape: "rect" },
-  { t: "ANDY", s: "WAHLOO", bg: C.red, fg: C.cream, u: .39, v: .62, r: -.15, shape: "star" },
-  { t: "ANDI WALOU", s: "J'AI RIEN", bg: C.cream, fg: C.red, u: .52, v: .27, r: .1, shape: "pill" },
-  { t: "GNAWA", s: "LILA", bg: C.mauve, fg: C.cream, u: .62, v: .70, r: .12, shape: "round" },
-  { t: "MARRAKECH", s: "LONDON", bg: C.pink, fg: C.ink, u: .74, v: .32, r: -.1, shape: "rect" },
-  { t: "1432", s: "HÉGIRE", bg: C.lime, fg: C.ink, u: .86, v: .66, r: .2, shape: "star" },
-  { t: "MY ROCK", s: "STARS", bg: C.ink, fg: C.yellow, u: .95, v: .30, r: -.06, shape: "pill" }
+  { t: "KENTISH TOWN", s: "SOUND SYSTEM", bg: C.yellow, fg: C.ink, u: .32, v: .28, r: -.12, shape: "pill" },
+  { t: "REGGAE", s: "DUB · HIP-HOP", bg: C.green, fg: C.cream, u: .69, v: .72, r: .18, shape: "round" },
+  { t: "CAMDEN", s: "LA BOUTIQUE", bg: C.cream, fg: C.blue, u: .7, v: .27, r: .08, shape: "rect" },
+  { t: "ANDY", s: "WAHLOO", bg: C.red, fg: C.cream, u: .3, v: .72, r: -.15, shape: "star" },
+  { t: "ANDI WALOU", s: "J'AI RIEN", bg: C.cream, fg: C.red, u: .14, v: .3, r: .1, shape: "pill" },
+  { t: "GNAWA", s: "LILA", bg: C.mauve, fg: C.cream, u: .86, v: .7, r: .12, shape: "round" },
+  { t: "MARRAKECH", s: "LONDON", bg: C.pink, fg: C.ink, u: .88, v: .28, r: -.1, shape: "rect" },
+  { t: "1432", s: "HÉGIRE", bg: C.lime, fg: C.ink, u: .13, v: .72, r: .2, shape: "star" },
+  { t: "MY ROCK", s: "STARS", bg: C.ink, fg: C.yellow, u: .99, v: .5, r: -.06, shape: "pill" }
 ];
 let stickersShown = -1;
 // seuils (progression de la scène 2) : synchronisés avec les textes de js/main.js
 const STICK_AT = [.17, .32, .47, .64, .67, .81, .85, .88, .91];
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function starPath(g, r, n = 10) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i * Math.PI) / n - Math.PI / 2, q = i % 2 ? r * .74 : r; g.lineTo(q * Math.cos(a), q * Math.sin(a)); } g.closePath(); }
-function shapePath(g, st, k) {   // k : marge (bordure blanche découpée)
+function shapePath(g, st, k) {
   if (st.shape === "pill") rr(g, -170 - k, -62 - k, 340 + 2 * k, 124 + 2 * k, 62 + k);
   else if (st.shape === "round") { g.beginPath(); g.arc(0, 0, 105 + k, 0, Math.PI * 2); }
   else if (st.shape === "rect") rr(g, -150 - k, -78 - k, 300 + 2 * k, 156 + 2 * k, 18 + k);
   else starPath(g, 128 + k * 1.3, 12);
 }
+function paintLabel(g) {
+  // peinture bleue, avec un léger voile vertical comme une tôle laquée
+  g.fillStyle = "#2149c9"; g.fillRect(0, 0, SW, SH);
+  for (let x = 0; x < SW; x += 6) { g.fillStyle = `rgba(255,255,255,${0.015 + 0.015 * Math.sin(x * 0.05)})`; g.fillRect(x, 0, 3, SH); }
+  // emblème inventé : trois arcs (rouge, jaune, vert) qui tournent comme une flamme
+  const k = SW / 4096 * 1.5, cx = SW * 0.5, cy = SH * 0.36;
+  g.save(); g.translate(cx, cy); g.scale(k, k); g.lineCap = "round";
+  [[C.red, 120, -2.6, 0.2], [C.yellow, 92, -2.2, 0.6], [C.green, 64, -1.8, 1.0]].forEach(([col, r, a0, a1]) => {
+    g.strokeStyle = col; g.lineWidth = 30; g.beginPath(); g.arc(0, 0, r, a0, a1 + Math.PI); g.stroke();
+  });
+  g.restore();
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `800 ${Math.round(150 * k)}px Cairo, "Noto Kufi Arabic", "Geeza Pro", "Arial", sans-serif`; g.fillText("والو", cx, SH * 0.66);
+  g.font = `${Math.round(96 * k)}px Anton, Impact, sans-serif`; g.fillText("WAHLOO", cx, SH * 0.86);
+}
 function paintStickers(n) {
   if (n === stickersShown) return; stickersShown = n;
-  const g = sc.getContext("2d"), b = bc.getContext("2d");
-  g.clearRect(0, 0, SW, SH); b.fillStyle = "#000"; b.fillRect(0, 0, SW, SH);
-  const S = SW / 4096 * 1.9;
+  const g = sc.getContext("2d");
+  paintLabel(g);
+  const S = SW / 4096 * 1.75;
   STICKERS.slice(0, n).forEach((st) => {
-    for (const [ctx, isBack] of [[g, false], [b, true]]) {
-      for (const dx of [0, -SW, SW]) {            // raccord du tour complet
-        ctx.save(); ctx.translate(st.u * SW + dx, (1 - st.v) * SH); ctx.rotate(st.r); ctx.scale(S, S);
-        if (isBack) { ctx.fillStyle = "#fff"; shapePath(ctx, st, 14); ctx.fill(); ctx.restore(); continue; }
-        ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-        ctx.fillStyle = "#fff"; shapePath(ctx, st, 14); ctx.fill();          // bord blanc découpé
-        ctx.shadowColor = "transparent";
-        ctx.fillStyle = st.bg; shapePath(ctx, st, 0); ctx.fill();
-        ctx.lineWidth = 5; ctx.strokeStyle = st.fg; shapePath(ctx, st, -12); ctx.stroke();
-        ctx.fillStyle = st.fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const big = st.t.length > 8 ? 46 : st.t.length > 5 ? 58 : 74;
-        ctx.font = `${big}px Anton, Impact, sans-serif`; ctx.fillText(st.t, 0, st.s ? -14 : 0);
-        if (st.s) { ctx.font = `700 24px "Space Grotesk", sans-serif`; ctx.fillText(st.s, 0, big * .52 + 6); }
-        ctx.restore();
-      }
+    for (const dx of [0, -SW, SW]) {
+      g.save(); g.translate(st.u * SW + dx, (1 - st.v) * SH); g.rotate(st.r); g.scale(S, S);
+      g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 10; g.shadowOffsetY = 4;
+      g.fillStyle = "#fff"; shapePath(g, st, 14); g.fill();
+      g.shadowColor = "transparent";
+      g.fillStyle = st.bg; shapePath(g, st, 0); g.fill();
+      g.lineWidth = 5; g.strokeStyle = st.fg; shapePath(g, st, -12); g.stroke();
+      g.fillStyle = st.fg; g.textAlign = "center"; g.textBaseline = "middle";
+      const big = st.t.length > 8 ? 46 : st.t.length > 5 ? 58 : 74;
+      g.font = `${big}px Anton, Impact, sans-serif`; g.fillText(st.t, 0, st.s ? -14 : 0);
+      if (st.s) { g.font = `700 24px "Space Grotesk", sans-serif`; g.fillText(st.s, 0, big * .52 + 6); }
+      g.restore();
     }
   });
-  stickTex.needsUpdate = true; backTex.needsUpdate = true;
+  stickTex.needsUpdate = true;
 }
 document.fonts.ready.then(() => { const n = stickersShown; stickersShown = -2; paintStickers(Math.max(0, n)); });
 paintStickers(0);
@@ -149,14 +148,15 @@ paintStickers(0);
 /* ================= Le thé à la menthe ================= */
 const teaMat = new THREE.MeshPhysicalMaterial({ color: 0xd27a1e, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0x5a2600, emissiveIntensity: 0.6, sheen: 0.4, sheenColor: 0xffc070 });
 const tea = new THREE.Mesh(new THREE.BufferGeometry(), teaMat); glass.add(tea);
-const innerR = (y) => { for (let i = 1; i < innerP.length; i++) { const a = innerP[i - 1], b = innerP[i]; if ((a.y - y) * (b.y - y) <= 0) return a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y || 1)); } return 0.5; };
+const TEA0 = 0.075, TEA1 = H - 0.16;              // fond et niveau max du thé dans le bidon
+const innerR = () => R - 0.03;
 let teaLevel = -1;
 function setTea(level) {          // level de 0 à 1 (1 = presque plein)
   level = Math.round(level * 400) / 400;
   if (level === teaLevel) return; teaLevel = level;
   tea.visible = level > 0.002; if (!tea.visible) return;
-  const y0 = 0.255, y1 = y0 + (H - 0.42 - y0) * level, pts = [V(0, y0)];
-  for (let i = 0; i <= 24; i++) { const y = y0 + (y1 - y0) * (i / 24); pts.push(V(innerR(y) * 0.985, y)); }
+  const y0 = TEA0, y1 = y0 + (TEA1 - y0) * level, pts = [V(0, y0)];
+  for (let i = 0; i <= 24; i++) { const y = y0 + (y1 - y0) * (i / 24); pts.push(V(innerR(y), y)); }
   pts.push(V(0, y1));
   tea.geometry.dispose(); tea.geometry = new THREE.LatheGeometry(pts, 64); tea.geometry.translate(0, -H / 2, 0);
 }
@@ -238,7 +238,7 @@ renderer.setAnimationLoop(() => {
   /* --- le verre --- */
   const idle = reduce ? 0 : t * 0.22;
   const sway = Math.sin(t * 0.6) * 0.04;
-  glass.rotation.set(0.12 + fall * 0.1, idle + T * 1.4, -0.22 + sway + fall * 1.35);
+  glass.rotation.set(0.3 + fall * 0.1 + seg(s3, .04, .2) * 0.22 - seg(s3, .8, .9) * 0.2, idle + T * 1.4, -0.22 + sway + fall * 1.35);
   const intro = 1 - clamp(T * 2.2);                                // sous le titre de l'affiche
   glass.position.set(fall * 0.9, 0.05 + Math.sin(t * 0.9) * 0.04 - fall * 0.6 - intro * 0.55 - seg(s3, .02, .1) * 0.42 + seg(s3, .8, .9) * 0.38, 0);
   const scl = (camera.aspect < 0.8 ? 0.95 : 1) * (1 + 0.08 * Math.sin(Math.min(T, 1) * Math.PI)) * (1 - seg(s3, .8, .9) * 0.14);
@@ -256,7 +256,7 @@ renderer.setAnimationLoop(() => {
 
   /* --- le thé --- */
   setTea(pour * 0.86);
-  const lvl = 0.255 + (H - 0.42 - 0.255) * pour * 0.86;
+  const lvl = TEA0 + (TEA1 - TEA0) * pour * 0.86;
   const pouring = s3 > .06 && s3 < .44;
   stream.visible = pouring;
   if (pouring) {

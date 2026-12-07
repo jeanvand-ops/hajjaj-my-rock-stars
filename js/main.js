@@ -101,7 +101,7 @@ beat(s1, ".b6", 9, .9);
 s1.to({}, { duration: .4 });
 
 /* ---------- Scène 2 : la tribu, puis Andy Wahloo ----------
-   Chaque étape colle un sticker sur le verre (seuils dans js/glass3d.js) */
+   Chaque étape colle un sticker sur le bidon (seuils dans js/glass3d.js) */
 const s2tl = gsap.timeline({
   defaults: { ease: "none" },
   scrollTrigger: {

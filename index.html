@@ -7,9 +7,9 @@
   <meta name="description" content="Storyscrolling autour de l'exposition Hassan Hajjaj, My Rock Stars, au Musée de la musique. Projet étudiant LISAA, usage pédagogique.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@500;600;700;800&family=Reenie+Beanie&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v7">
-  <link rel="stylesheet" href="css/style.css?v=v7">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@500;600;700;800&family=Reenie+Beanie&family=Cairo:wght@800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lenis.css?v=v8">
+  <link rel="stylesheet" href="css/style.css?v=v8">
 </head>
 <body>
 
@@ -31,18 +31,18 @@
   </header>
 
   <main>
-    <!-- Le verre à thé 3D, fil rouge du récit (js/glass3d.js) -->
+    <!-- Le bidon 3D, fil rouge du récit (js/glass3d.js) -->
     <canvas id="glass3d" aria-hidden="true"></canvas>
 
     <!-- ====== PROLOGUE : l'affiche ====== -->
     <section class="scene s0" id="intro" data-scene="1">
       <div class="pin">
         <div class="poster">
-          <h1 class="poster__title">Qu'y a-t-il dans son <span class="strike">verre<svg class="scribble" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 22 C60 14 120 30 180 18 S270 26 296 16 M10 28 C80 20 150 34 220 22 S280 24 292 26"/></svg><span class="hand over">sa vie</span></span> ce soir&nbsp;?</h1>
+          <h1 class="poster__title">Qu'y a-t-il dans son <span class="strike">bidon<svg class="scribble" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 22 C60 14 120 30 180 18 S270 26 296 16 M10 28 C80 20 150 34 220 22 S280 24 292 26"/></svg><span class="hand over">sa vie</span></span> ce soir&nbsp;?</h1>
         </div>
         <ul class="notes notes--intro">
           <li class="note" style="--x:16%;--y:46%"><span>Andi walou<br><small>« je n'ai rien du tout », en arabe maghrébin</small></span><b class="hand">0%</b></li>
-          <li class="note note--r" style="--x:70%;--y:62%"><span>Un verre vide,<br>et un gamin de Larache</span><b class="hand">100%</b></li>
+          <li class="note note--r" style="--x:70%;--y:62%"><span>Un bidon vide,<br>et un gamin de Larache</span><b class="hand">100%</b></li>
         </ul>
         <div class="poster__foot">
           <button class="enter" id="enter">Entrer avec le son</button>
@@ -66,14 +66,14 @@
         <div class="beat side-r b5">
           <blockquote class="dark">« Londres n'était pas aussi mélangée, et les gens te faisaient sentir que tu étais un étranger. »<small>“London wasn't as mixed, and people made you feel you were a foreigner.” Hassan Hajjaj, <cite>London Burning</cite></small></blockquote>
         </div>
-        <div class="beat side-l b6"><p class="mid">Il quitte l'école. À 16 ans, il quitte la maison.</p><p class="hand">le verre est vide.</p></div>
+        <div class="beat side-l b6"><p class="mid">Il quitte l'école. À 16 ans, il quitte la maison.</p><p class="hand">le bidon est vide.</p></div>
       </div>
     </section>
 
     <!-- ====== SCÈNE 2 : LA TRIBU, PUIS ANDY WAHLOO (manifeste) ====== -->
     <section class="scene s2" id="manifeste" data-scene="2">
       <div class="pin">
-        <div class="beat side-r c1"><p class="kicker">Track 02 · Le manifeste</p><p class="mid">Début des années 1980. Londres est sous tension.</p><p class="hand">quelqu'un ramasse le verre.</p></div>
+        <div class="beat side-r c1"><p class="kicker">Track 02 · Le manifeste</p><p class="mid">Début des années 1980. Londres est sous tension.</p><p class="hand">quelqu'un ramasse le bidon.</p></div>
         <div class="beat side-l c2"><p class="mid">Kentish Town. Dans les sous-sols, il organise des soirées <em>sound system</em>.</p></div>
         <div class="beat side-r c3"><p class="mid">Reggae, dub, hip-hop.</p><p class="sub">Ses amis viennent des communautés chinoise, indienne, africaine, caribéenne. La musique devient un moyen d'exister.</p></div>
         <div class="beat side-l c4"><p class="mid">Une boutique à Camden, puis à Covent Garden.</p><p class="sub">Il coud des vêtements. Il photographie, en autodidacte.</p></div>
@@ -89,7 +89,7 @@
     <section class="scene s2b" id="recette" data-scene="2">
       <div class="pin">
         <div class="poster">
-          <p class="poster__title poster__title--small">Qu'y a-t-il dans son verre&nbsp;?</p>
+          <p class="poster__title poster__title--small">Qu'y a-t-il dans son bidon&nbsp;?</p>
         </div>
         <ul class="notes notes--recipe">
           <li class="note" style="--x:12%;--y:36%"><span>Larache,<br>l'enfance</span><b class="hand">20%</b></li>
@@ -168,7 +168,7 @@
 
     <!-- ====== SCÈNE 5 : LE SALON EST OUVERT (infos pratiques) ====== -->
     <section class="scene s5" id="billets" data-scene="5">
-      <div class="s5__frame" aria-hidden="true"><p class="s5__you">ta place<br>est ici</p><p class="hand">(un verre t'attend)</p></div>
+      <div class="s5__frame" aria-hidden="true"><p class="s5__you">ta place<br>est ici</p><p class="hand">(un thé t'attend)</p></div>
       <div class="s5__info">
         <p class="kicker">Track 05 · Le salon est ouvert</p>
         <p class="s5__lead">Il a construit son panthéon avec ce qu'il avait. Il reste une place.</p>
@@ -198,8 +198,8 @@
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v7"></script>
+  <script src="js/main.js?v=v8"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/glass3d.js?v=v7"></script>
+  <script type="module" src="js/glass3d.js?v=v8"></script>
 </body>
 </html>
