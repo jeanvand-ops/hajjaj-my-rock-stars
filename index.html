@@ -3,234 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hassan Hajjaj · My Rock Stars · La chambre noire</title>
-  <meta name="description" content="Storyscrolling autour de l'exposition Hassan Hajjaj, My Rock Stars, au Musée de la musique : une vie qui se révèle comme un tirage, du gris à la couleur. Projet étudiant LISAA, usage pédagogique.">
+  <title>Hassan Hajjaj · My Rock Stars · Musée de la musique</title>
+  <meta name="description" content="Hassan Hajjaj, My Rock Stars : un grand salon marocain pop, près de 40 photographies et une création sonore d'Acid Arab au Musée de la musique, du 22 septembre 2026 au 25 avril 2027. Projet étudiant LISAA, usage pédagogique.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Reenie+Beanie&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v10">
-  <link rel="stylesheet" href="css/style.css?v=v10">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lenis.css?v=v12">
+  <link rel="stylesheet" href="css/style.css?v=v12">
 </head>
 <body>
+  <canvas id="cloth" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
 
-  <!-- La lumière inactinique : un filtre rouge posé sur toute la page, qui s'éteint quand on « rallume » -->
-  <div class="safelight" aria-hidden="true"></div>
-  <div class="lamp" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <svg class="defs" aria-hidden="true" width="0" height="0">
-    <filter id="ripple" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="3"/>
-      <feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </svg>
-
-  <!-- ====== NAVIGATION : les étapes du tirage ====== -->
-  <header class="deck" aria-label="Chapitres">
-    <a class="deck__logo" href="#intro">HAJJAJ<span>/</span>MY ROCK STARS</a>
-    <nav class="deck__tracks">
-      <a href="#intro" data-track="1"><b>01</b> Révélation</a>
-      <a href="#manifeste" data-track="2"><b>02</b> Planche contact</a>
-      <a href="#anatomie" data-track="3"><b>03</b> Les bains</a>
-      <a href="#galerie" data-track="4"><b>04</b> Lumière</a>
-      <a href="#billets" data-track="5"><b>05</b> Ta place</a>
+  <header class="hdr">
+    <a class="hdr__brand" href="#accroche">Hassan Hajjaj <i>My Rock Stars</i></a>
+    <nav class="hdr__nav" aria-label="Scènes">
+      <a href="#accroche" data-n="1">01 <span>Étoffe</span></a>
+      <a href="#manifeste" data-n="2">02 <span>Manifeste</span></a>
+      <a href="#anatomie" data-n="3">03 <span>Anatomie</span></a>
+      <a href="#acid-arab" data-n="4">04 <span>Acid Arab</span></a>
+      <a href="#billets" data-n="5">05 <span>Infos</span></a>
     </nav>
-    <div class="deck__right">
-      <span class="deck__timer" title="Minuterie de la chambre noire"><i class="deck__dot" aria-hidden="true"></i><b id="timer">00:00</b></span>
-      <button class="deck__sound" id="sound" aria-pressed="false">Son off</button>
+    <div class="hdr__right">
+      <button class="hdr__sound" id="sound" aria-pressed="false"><i aria-hidden="true"></i><span>Son</span></button>
+      <a class="hdr__cta" href="#billets">Billetterie</a>
     </div>
-    <div class="deck__tape" aria-hidden="true"><span id="tape"></span></div>
   </header>
+  <p class="meter" aria-hidden="true"><span>scroll</span><b id="pct">0%</b></p>
 
   <main>
-
-    <!-- ====== 01 · RÉVÉLATION : prologue + accroche sensorielle (l'exil) ====== -->
-    <section class="scene dev" id="intro" data-scene="1">
-      <span class="anchor" id="exil" aria-hidden="true"></span>
+    <!-- ====== 01 · ACCROCHE SENSORIELLE ====== -->
+    <section class="scene s1" id="accroche" data-n="1">
       <div class="pin">
-        <div class="dev__title">
-          <p class="kicker">Hassan Hajjaj · My Rock Stars · Musée de la musique</p>
-          <h1>Une vie, ça&nbsp;se&nbsp;<em>révèle</em>.</h1>
-        </div>
-
-        <div class="tray" aria-hidden="true">
-          <div class="tray__liquid"></div>
-          <div class="paper paper--1">
-            <img src="assets/img/larache.jpg" alt="">
-            <div class="fog"></div>
+        <div class="hero">
+          <p class="label">Musée de la musique · Philharmonie de Paris</p>
+          <h1><span class="line">hassan hajjaj.</span><span class="line serif">my rock stars</span></h1>
+          <p class="hero__dates">22.09.2026 <i></i> 25.04.2027</p>
+          <div class="hero__actions">
+            <button class="btn btn--ink" id="enter">Entrer avec le son</button>
+            <a class="btn" href="#billets">Réserver</a>
           </div>
-          <div class="paper paper--2">
-            <p class="latent"><span>Grey,</span> <span>depressing,</span> <span>sad,</span> <span>lonely.</span></p>
-            <div class="fog"></div>
-          </div>
-          <p class="gp gp--a">révélateur · 20&nbsp;°C</p>
-          <p class="gp gp--b">l'enfance : net, lumineux</p>
-          <p class="gp gp--c">voilé.</p>
         </div>
-
-        <div class="beat side-l b1"><p class="kicker">01 · Révélation</p><p class="mid">Larache, Maroc. Hassan Hajjaj naît au début des années 1960.</p></div>
-        <div class="beat side-r b2">
-          <p class="mid">À 13 ans, il arrive à Londres.</p>
-          <blockquote>« Gris, déprimant, triste, seul. Je ne parlais pas anglais. »<small>Hassan Hajjaj, <cite>London Burning</cite></small></blockquote>
-        </div>
-        <div class="beat side-l b3"><p class="hard"><span>Les années 1970.</span> <span>Le racisme ordinaire,</span> <span>très répandu</span> <span>et violent.</span></p></div>
-        <div class="beat side-r b4"><blockquote class="dark">« Londres n'était pas aussi mélangée, et les gens te faisaient sentir que tu étais un étranger. »<small>“London wasn't as mixed, and people made you feel you were a foreigner.” Hassan Hajjaj, <cite>London Burning</cite></small></blockquote></div>
-        <div class="beat side-l b5"><p class="mid">Il quitte l'école. À 16 ans, il quitte la maison.</p><p class="gp">tirage raté ? on recommence.</p></div>
-
-        <div class="dev__foot">
-          <button class="enter" id="enter">Entrer avec le son</button>
-          <p class="gp">scrolle doucement, comme on agite le bac</p>
-        </div>
+        <div class="say s1a"><p class="label">01 — étoffe</p><p class="big">Un grand salon marocain <em>pop</em>.</p></div>
+        <div class="say s1b"><p class="big">Près de 40 photographies, des tissus, des couleurs vives.</p></div>
+        <div class="say s1c"><p class="big">Et une création sonore signée <em>Acid Arab</em>.</p></div>
       </div>
     </section>
 
-    <!-- ====== 02 · PLANCHE CONTACT : le manifeste ====== -->
-    <section class="scene sheet" id="manifeste" data-scene="2">
+    <!-- ====== 02 · MANIFESTE ET DÉMARCHE ====== -->
+    <section class="scene s2" id="manifeste" data-n="2">
       <div class="pin">
-        <div class="sheet__paper">
-          <div class="strip"><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 1 &nbsp;&nbsp; ▸ 2 &nbsp;&nbsp; ▸ 3 &nbsp;&nbsp; ▸ 4</p><ul>
-            <li class="fr" data-i="0"><img src="assets/img/larache.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">01</span></li>
-            <li class="fr" data-i="1"><img src="assets/img/tbel.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">02A</span></li>
-            <li class="fr" data-i="2"><img src="assets/img/scenographie.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">03</span></li>
-            <li class="fr" data-i="3"><img src="assets/img/acid-arab.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">04A</span></li>
-          </ul><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 1 &nbsp;&nbsp; ▸ 2 &nbsp;&nbsp; ▸ 3 &nbsp;&nbsp; ▸ 4</p></div>
-          <div class="strip"><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 5 &nbsp;&nbsp; ▸ 6 &nbsp;&nbsp; ▸ 7 &nbsp;&nbsp; ▸ 8</p><ul>
-            <li class="fr" data-i="4"><img src="assets/img/billie-eilish.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">05</span></li>
-            <li class="fr" data-i="5"><img src="assets/img/amadou-mariam.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">06A</span></li>
-            <li class="fr" data-i="6"><img src="assets/img/souad-massi.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">07</span></li>
-            <li class="fr" data-i="7"><img src="assets/img/affiche.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">08A</span></li>
-          </ul><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 5 &nbsp;&nbsp; ▸ 6 &nbsp;&nbsp; ▸ 7 &nbsp;&nbsp; ▸ 8</p></div>
-          <div class="strip"><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 9 &nbsp;&nbsp; ▸ 10 &nbsp;&nbsp; ▸ 11 &nbsp;&nbsp; ▸ 12</p><ul>
-            <li class="fr" data-i="8"><img src="assets/img/caravane.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">09</span></li>
-            <li class="fr" data-i="9"><img src="assets/img/alicia-swizz.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">10A</span></li>
-            <li class="fr" data-i="10"><img src="assets/img/keziah-jones.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">11</span></li>
-            <li class="fr" data-i="11"><img src="assets/img/scenographie.jpg" alt="" loading="lazy"><svg class="ring" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 4 C 80 3, 97 18, 95 36 C 93 58, 70 67, 46 66 C 20 65, 3 52, 5 33 C 7 14, 28 5, 56 6"/></svg><span class="fr__n">12A</span></li>
-          </ul><p class="strip__edge">▸ HAJJAJ 400 &nbsp;&nbsp; ▸ 9 &nbsp;&nbsp; ▸ 10 &nbsp;&nbsp; ▸ 11 &nbsp;&nbsp; ▸ 12</p></div>
-          <p class="gp sheet__note">celle-là.</p>
+        <div class="col">
+          <p class="label m0">02 — manifeste</p>
+          <h2 class="m1"><span class="line">le andy warhol</span> <span class="line">de <em>marrakech</em>.</span></h2>
+          <p class="lead m2">Son ami Rachid Taha le surnomme <b>Andy Wahloo</b> : <em>andi walou</em>, « je n'ai rien du tout » en arabe maghrébin.</p>
+          <p class="lead m3">Il télescope la culture africaine de la récupération et la culture pop. Il détourne les objets de la société de consommation et les logos des grandes marques du luxe ou de la street culture.</p>
+          <p class="lead m4">Photographie, mode, design, graphisme : chez lui, une même culture matérielle.</p>
         </div>
-        <div class="beat side-l c1"><p class="kicker">02 · Planche contact</p><p class="mid">Début des années 1980. Londres est sous tension.</p><p class="gp">on reprend tout, image par image.</p></div>
-        <div class="beat side-l c2"><p class="mid">Kentish Town. Dans les sous-sols, il organise des soirées <em>sound system</em>.</p></div>
-        <div class="beat side-l c3"><p class="mid">Reggae, dub, hip-hop.</p><p class="sub">Ses amis viennent des communautés chinoise, indienne, africaine, caribéenne. La musique devient un moyen d'exister.</p></div>
-        <div class="beat side-l c4"><p class="mid">Une boutique à Camden, puis à Covent Garden.</p><p class="sub">Il coud des vêtements. Il photographie, en autodidacte.</p></div>
-        <div class="beat side-l c5">
-          <h2 class="s2__name">Andy <span class="strike">Warhol<svg class="scribble" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 22 C60 14 120 30 180 18 S270 26 296 16 M10 28 C80 20 150 34 220 22 S280 24 292 26"/></svg><span class="gp over">Wahloo</span></span></h2>
-          <p class="sub">Son ami Rachid Taha le surnomme ainsi. <em>Andi walou</em> : je n'ai rien du tout. Il détourne les objets de consommation et les logos des grandes marques.</p>
-        </div>
-        <div class="beat side-l c6"><p class="mid">Au début des années 1990, un disque de Hassan Hakmoun lui rend la musique gnawa de son enfance.</p><p class="gp">la couleur attend au fond du bac.</p></div>
+        <p class="tag m5">Motif « HH » : un monogramme de luxe détourné, dessiné pour ce site.</p>
       </div>
     </section>
 
-    <!-- ====== 03 · LES BAINS : anatomie d'un portrait (interactive) ====== -->
-    <!-- TODO équipe : remplacer les couches CSS par de vrais calques détourés (assets/img/anatomie/*.png) -->
-    <section class="scene s3" id="anatomie" data-scene="3">
-      <div class="s3__pin">
-        <div class="s3__stage">
-          <img class="s3__layer s3__base" src="assets/img/keziah-jones.jpg" alt="Hassan Hajjaj, Keziah Jones, 2011/1432 : le musicien pose devant un fond rose, encadré de canettes bleues.">
-          <img class="s3__layer s3__color" src="assets/img/keziah-jones.jpg" alt="" aria-hidden="true">
-          <img class="s3__layer s3__frame" src="assets/img/keziah-jones.jpg" alt="" aria-hidden="true">
-        </div>
-        <div class="s3__mixer">
-          <p class="kicker">03 · Les bains</p>
-          <h2>Keziah Jones, 2011/1432</h2>
-          <p class="s3__how gp">Scrolle, ou plonge le tirage dans un bain.</p>
-          <ol class="s3__faders">
-            <li><span class="fader"><i></i></span><div><button class="s3__btn" type="button"><small>Bain 1 · révélateur</small><b>Le fond</b></button><p>« En shooting, j'écoute tout le temps de la musique. » Un textile tendu derrière le modèle, comme chez Malick Sidibé et Seydou Keïta.</p></div></li>
-            <li><span class="fader"><i></i></span><div><button class="s3__btn" type="button"><small>Bain 2 · arrêt</small><b>Le modèle</b></button><p>Ses modèles sont des musiciens devenus des amis. Il les fait poser en lumière naturelle.</p></div></li>
-            <li><span class="fader"><i></i></span><div><button class="s3__btn" type="button"><small>Bain 3 · fixateur</small><b>Le stylisme</b></button><p>« C'est presque comme si je dansais avec l'appareil photo et avec le modèle. » Il habille ses rock stars sur mesure.</p></div></li>
-            <li><span class="fader"><i></i></span><div><button class="s3__btn" type="button"><small>Bain 4 · rinçage</small><b>Le cadre</b></button><p>Les canettes, ramassées, deviennent le cadre : entre zellige marocain et soupe Campbell's.</p></div></li>
-          </ol>
-          <p class="s3__quote">« Quand je fais le portrait du chanteur Keziah Jones, c'est tout à la fois Paris et le Nigeria en une seule photo. »<small>Hassan Hajjaj, entretien avec Taous Dahmani</small></p>
-        </div>
-        <p class="s3__light" aria-hidden="true">On rallume.</p>
-      </div>
-    </section>
-
-    <!-- ====== 04 · LUMIÈRE : les tirages sèchent sur le fil ====== -->
-    <section class="scene line" id="galerie" data-scene="4">
+    <!-- ====== 03 · ANATOMIE D'UN PORTRAIT (séquence interactive) ====== -->
+    <section class="scene s3" id="anatomie" data-n="3">
       <div class="pin">
-        <div class="line__track">
-          <div class="line__intro">
-            <p class="kicker">04 · Lumière</p>
-            <h2>Pas des <span class="strike">modèles<svg class="scribble" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 22 C60 14 120 30 180 18 S270 26 296 16 M10 28 C80 20 150 34 220 22 S280 24 292 26"/></svg></span>, des potes.</h2>
-            <p class="sub">Musiciens, chanteuses, amis : il les appelle ses <em class="gp">rock stars</em>. Les tirages sèchent, en couleur.</p>
+        <div class="ana__head"><p class="label">03 — anatomie d'un portrait</p><h2>keziah jones, <em>2011/1432</em>.</h2></div>
+        <div class="ana__stage">
+          <div class="ana__photo">
+            <img src="assets/img/keziah-jones.jpg" alt="Hassan Hajjaj, Keziah Jones, 2011/1432 : le musicien pose devant une natte rose, encadré de bidons bleus.">
+            <div class="ana__spot" aria-hidden="true"></div>
+            <button class="hot" style="--x:76%;--y:38%" data-step="0" aria-label="Le décor">1</button>
+            <button class="hot" style="--x:41%;--y:19%" data-step="1" aria-label="Le modèle">2</button>
+            <button class="hot" style="--x:47%;--y:63%" data-step="2" aria-label="Le stylisme">3</button>
+            <button class="hot" style="--x:7%;--y:52%" data-step="3" aria-label="Le cadre">4</button>
+            <button class="hot" style="--x:63%;--y:30%" data-step="4" aria-label="La séance">5</button>
           </div>
-          <svg class="line__wire" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q 500 46 1000 6"/></svg>
-          <figure class="hang" style="--d:0"><i class="peg" aria-hidden="true"></i><img src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440." loading="lazy"><figcaption><b>Billie Eilish</b><span class="gp">2019/1440</span></figcaption></figure>
-          <figure class="hang" style="--d:1"><i class="peg" aria-hidden="true"></i><img src="assets/img/amadou-mariam.jpg" alt="Hassan Hajjaj, Amadou et Mariam, 2017/1438." loading="lazy"><figcaption><b>Amadou &amp; Mariam</b><span class="gp">2017/1438</span></figcaption></figure>
-          <figure class="hang" style="--d:2"><i class="peg" aria-hidden="true"></i><img src="assets/img/souad-massi.jpg" alt="Hassan Hajjaj, Souad Massi, 2018/1440." loading="lazy"><figcaption><b>Souad Massi</b><span class="gp">2018/1440</span></figcaption></figure>
-          <figure class="hang" style="--d:3"><i class="peg" aria-hidden="true"></i><img src="assets/img/keziah-jones.jpg" alt="Hassan Hajjaj, Keziah Jones, 2011/1432." loading="lazy"><figcaption><b>Keziah Jones</b><span class="gp">2011/1432</span></figcaption></figure>
-          <figure class="hang" style="--d:4"><i class="peg" aria-hidden="true"></i><img src="assets/img/alicia-swizz.jpg" alt="Hassan Hajjaj, Alicia et Swizz [Alicia Keys et Swizz Beatz], 2023/1444." loading="lazy"><figcaption><b>Alicia &amp; Swizz</b><span class="gp">2023/1444</span></figcaption></figure>
-          <figure class="hang" style="--d:5"><i class="peg" aria-hidden="true"></i><img src="assets/img/caravane.jpg" alt="Hassan Hajjaj, Caravane [Helen Epega alias The Venus Bushfires], 2011/1432." loading="lazy"><figcaption><b>Caravane</b><span class="gp">2011/1432</span></figcaption></figure>
-          <p class="gp line__out">et la nuit tombe sur Marrakech…</p>
         </div>
+        <ol class="ana__steps">
+          <li><button type="button" data-step="0"><span>01</span>Le décor</button><p>Inspiré par Malick Sidibé et Seydou Keïta, il fait poser ses modèles devant des décors colorés. Ici, une natte tissée rose : le tissu que vous venez de voir se déployer.</p></li>
+          <li><button type="button" data-step="1"><span>02</span>Le modèle</button><p>Des musiciens devenus pour la plupart des amis. « Quand je fais le portrait du chanteur Keziah Jones, c'est tout à la fois Paris et le Nigeria en une seule photo. »</p></li>
+          <li><button type="button" data-step="2"><span>03</span>Le stylisme</button><p>Il les habille lui-même : vêtements faits sur mesure, lunettes, chaussettes, chapeaux et autres accessoires.</p></li>
+          <li><button type="button" data-step="3"><span>04</span>Le cadre</button><p>Sa signature : des boîtes de conserve accumulées en guise de cadre, entre zellige marocain et soupes Campbell's d'Andy Warhol.</p></li>
+          <li><button type="button" data-step="4"><span>05</span>La séance</button><p>« En shooting, j'écoute tout le temps de la musique. C'est presque comme si je dansais avec l'appareil photo et avec le modèle. »</p></li>
+        </ol>
+        <p class="ana__hint">Scrollez, ou touchez un numéro.</p>
       </div>
     </section>
 
-    <!-- ====== SCÈNE 4 : LA NUIT (rencontre sonore avec Acid Arab) ====== -->
-    <section class="scene s4" id="acid-arab" data-scene="4">
-      <div class="s4__pin">
-        <div class="s4__halos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-        <img class="s4__band" src="assets/img/acid-arab.jpg" alt="Le collectif Acid Arab.">
-        <div class="s4__heads">
-          <div class="s4__head s4__head--lila">
-            <p class="kicker">04 · La nuit</p>
-            <h2>La lila</h2>
-            <p class="s4__lead">La nuit gnawa, où la musique parle à l'invisible. Chaque couleur appelle ses esprits : le bleu du ciel et de la mer, le vert des saints, le rouge, le jaune, le mauve.</p>
-          </div>
-          <div class="s4__head s4__head--acid">
-            <p class="kicker">04 · Création sonore</p>
-            <h2>Acid Arab</h2>
-            <p class="s4__lead">Sons traditionnels des cultures arabes, basses électroniques et pulsations du monde : Acid Arab compose la bande-son de l'exposition.</p>
-          </div>
+    <!-- ====== 03 (suite) · LES ROCK STARS, sur le tissu déployé ====== -->
+    <section class="scene s3b" id="galerie" data-n="3">
+      <div class="pin">
+        <p class="label gal__label">03 — ses rock stars</p>
+        <div class="works">
+          <figure class="work" data-i="0">
+            <img src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440.">
+            <figcaption><span class="work__n">01 / 05</span><b>Billie Eilish</b><em>2019/1440</em><p>Des icônes mondiales aux musiciens des rues : un panthéon sans hiérarchie.</p></figcaption>
+          </figure>
+          <figure class="work" data-i="1">
+            <img src="assets/img/amadou-mariam.jpg" alt="Hassan Hajjaj, Mariam et Amadou, 2017/1438.">
+            <figcaption><span class="work__n">02 / 05</span><b>Amadou &amp; Mariam</b><em>2017/1438</em><p>« Un de mes shootings préférés, c'est celui que j'ai fait avec Amadou et Mariam. »</p></figcaption>
+          </figure>
+          <figure class="work" data-i="2">
+            <img src="assets/img/souad-massi.jpg" alt="Hassan Hajjaj, Souad Massi, 2018/1440.">
+            <figcaption><span class="work__n">03 / 05</span><b>Souad Massi</b><em>2018/1440</em><p>Des musiciens devenus, pour la plupart, des amis.</p></figcaption>
+          </figure>
+          <figure class="work" data-i="3">
+            <img src="assets/img/alicia-swizz.jpg" alt="Hassan Hajjaj, Alicia et Swizz [Alicia Keys et Swizz Beatz], 2023/1444.">
+            <figcaption><span class="work__n">04 / 05</span><b>Alicia &amp; Swizz</b><em>2023/1444</em><p>Alicia Keys et Swizz Beatz, habillés sur mesure.</p></figcaption>
+          </figure>
+          <figure class="work" data-i="4">
+            <img src="assets/img/caravane.jpg" alt="Hassan Hajjaj, Caravane [Helen Epega alias The Venus Bushfires], 2011/1432.">
+            <figcaption><span class="work__n">05 / 05</span><b>Caravane</b><em>2011/1432</em><p>Helen Epega, alias The Venus Bushfires.</p></figcaption>
+          </figure>
         </div>
-        <div class="s4__wave" id="wave" aria-hidden="true"></div>
-        <ul class="s4__instruments">
-          <li><b>Qraqeb</b><span>Crotales de métal, le rythme entêtant.</span></li>
-          <li><b>Tbel</b><span>Le tambour qui guide les cortèges.</span></li>
-          <li><b>Guembri</b><span>Le luth-tambour qui porte la mélodie.</span></li>
-          <li><b>Acid Arab</b><span>Les machines entrent dans la transe.</span></li>
-        </ul>
-        <div class="s4__crate">
-          <figure><img src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440."><figcaption>Billie Eilish</figcaption></figure>
-          <figure><img src="assets/img/amadou-mariam.jpg" alt="Hassan Hajjaj, Amadou et Mariam, 2017/1438."><figcaption>Amadou &amp; Mariam</figcaption></figure>
-          <figure><img src="assets/img/souad-massi.jpg" alt="Hassan Hajjaj, Souad Massi, 2018/1440."><figcaption>Souad Massi</figcaption></figure>
-          <figure><img src="assets/img/caravane.jpg" alt="Hassan Hajjaj, Caravane [Helen Epega alias The Venus Bushfires], 2011/1432."><figcaption>Caravane</figcaption></figure>
-          <figure><img src="assets/img/alicia-swizz.jpg" alt="Hassan Hajjaj, Alicia et Swizz [Alicia Keys et Swizz Beatz], 2023/1444."><figcaption>Alicia &amp; Swizz</figcaption></figure>
-        </div>
+        <a class="btn btn--ink gal__cta" href="#billets">Voir les 40 portraits au musée</a>
       </div>
     </section>
 
-    <!-- ====== 05 · LE DERNIER TIRAGE : infos pratiques + billetterie ====== -->
-    <section class="scene s5" id="billets" data-scene="5">
-      <div class="s5__frame" aria-hidden="true"><i class="peg"></i><p class="s5__you">ta place<br>est ici</p><p class="gp">(le dernier tirage, c'est toi)</p></div>
-      <div class="s5__info">
-        <p class="kicker">05 · Le dernier tirage</p>
-        <p class="s5__lead">Il a construit son panthéon avec ce qu'il avait. Il reste une place.</p>
-        <h2>Hassan Hajjaj<br>My Rock Stars</h2>
-        <p class="s5__dates gp">Du 22 septembre 2026 au 25 avril 2027</p>
-        <dl>
-          <dt>Lieu</dt><dd>Musée de la musique, Philharmonie de Paris<br>221 avenue Jean-Jaurès, 75019 Paris<br>Métro 5, tram 3b, Porte de Pantin</dd>
-          <dt>Horaires</dt><dd>Mardi au vendredi 12h-18h<br>Samedi et dimanche 10h-18h<br>Fermé le lundi</dd>
-          <dt>Tarifs</dt><dd>Plein tarif 12 €<br>26-28 ans 10 € · moins de 26 ans 6 €<br>Moins de 12 ans gratuit</dd>
-        </dl>
-        <a class="cta" href="https://philharmoniedeparis.fr/" target="_blank" rel="noopener">Prendre ma place</a>
-        <p class="gp s5__end">viens poser.</p>
+    <!-- ====== 04 · RENCONTRE SONORE AVEC ACID ARAB ====== -->
+    <section class="scene s4" id="acid-arab" data-n="4">
+      <div class="pin">
+        <div class="col col--r">
+          <p class="label a0">04 — rencontre sonore</p>
+          <h2 class="a1"><span class="line">acid <em>arab</em>.</span></h2>
+          <p class="lead a2">Sons traditionnels des cultures arabes, basses électroniques et pulsations du monde : le collectif compose la bande-son de l'exposition.</p>
+          <button class="btn btn--light a3" id="listen">Écouter « Goulou Marhaba »</button>
+          <ul class="inst a4">
+            <li><b>Qraqeb</b>Crotales de métal, le rythme entêtant.</li>
+            <li><b>Tbel</b>Le tambour qui guide les cortèges.</li>
+            <li><b>Guembri</b>Le luth-tambour qui porte la mélodie.</li>
+          </ul>
+          <p class="lead a5">Dans le rituel gnawa, chaque couleur appelle ses esprits : le bleu du ciel et de la mer, le vert des saints, le rouge, le jaune et le mauve.</p>
+          <p class="chips a5" aria-hidden="true"><i style="--c:#1f45d6"></i><i style="--c:#14915a"></i><i style="--c:#16110e"></i><i style="--c:#d8262c"></i><i style="--c:#ffc928"></i><i style="--c:#8e4fd0"></i></p>
+        </div>
+        <figure class="band a6"><img src="assets/img/acid-arab.jpg" alt="Le collectif Acid Arab."><figcaption>Acid Arab © Julien Mignot</figcaption></figure>
       </div>
     </section>
 
+    <!-- ====== 05 · INFORMATIONS PRATIQUES ====== -->
+    <section class="scene s5" id="billets" data-n="5">
+      <div class="info">
+        <p class="label">05 — informations pratiques</p>
+        <h2>venez vous asseoir <em>au salon</em>.</h2>
+        <div class="info__grid">
+          <div><h3>Dates</h3><p>Du 22 septembre 2026<br>au 25 avril 2027</p></div>
+          <div><h3>Lieu</h3><p>Musée de la musique<br>Philharmonie de Paris<br>221 avenue Jean-Jaurès, 75019 Paris<br>Métro 5 · Tram 3b · Porte de Pantin</p></div>
+          <div><h3>Horaires</h3><p>Mardi au vendredi 12h – 18h<br>Samedi et dimanche 10h – 18h<br>Fermé le lundi</p></div>
+          <div><h3>Tarifs</h3><p>Plein tarif 12 €<br>26 – 28 ans 10 €<br>Moins de 26 ans 6 €<br>Moins de 12 ans gratuit</p></div>
+        </div>
+        <div class="info__cta">
+          <a class="btn btn--ink btn--xl" href="https://philharmoniedeparis.fr/" target="_blank" rel="noopener">Réserver mon billet</a>
+          <p>Visite guidée le samedi à 11h · atelier en famille « Oriental Connection » · livret-jeu gratuit.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="credits">
     <p><b>Projet étudiant, usage strictement pédagogique.</b> Workshop storyscrolling LISAA, décembre 2026. Ce site n'est pas un site officiel de la Philharmonie de Paris.</p>
-    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Citations de Hassan Hajjaj sur Londres : <cite>London Burning</cite> (Thames &amp; Hudson), traduction des étudiants. Autres citations : entretien avec Taous Dahmani, catalogue de l'exposition (éditions Textuel). Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
+    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Citations : entretien avec Taous Dahmani, catalogue de l'exposition (éditions Textuel). Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
+    <p>Les motifs des tissus (zellige, kilim, wax, monogramme « HH ») sont dessinés pour ce projet : aucun logo ni textile existant n'est reproduit.</p>
   </footer>
 
   <aside class="nowplaying" id="np" aria-label="Musique en cours">
     <div id="yt"></div>
     <p><span>En écoute</span>Acid Arab, Ghita Lahmamssi &amp; Sofiane Saidi · « Goulou Marhaba »<small>Clip officiel, lu depuis YouTube</small></p>
   </aside>
+
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v10"></script>
+  <script src="js/main.js?v=v12"></script>
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+  <script type="module" src="js/fabric.js?v=v12"></script>
 </body>
 </html>
