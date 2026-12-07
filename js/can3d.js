@@ -1,122 +1,187 @@
-/* Prologue 3D : la canette écrasée se reforme au scroll, devient une belle canette
-   couverte de stickers (univers Hajjaj), puis d'autres canettes viennent former
-   le cadre d'un portrait. Three.js r170, piloté par GSAP ScrollTrigger. */
+/* Prologue 3D « Andi walou → Andy Wahloo »
+   1. une canette écrasée se reforme (morph)
+   2. gros plan studio, puis elle se multiplie en colonne avec un dézoom caméra
+   3. la caméra redescend le long de la colonne sous plusieurs angles
+   4. les canettes forment, une à une, le cadre du portrait
+   Three.js r170 : éclairage studio (environnement à bandes lumineuses), ombres,
+   métal brossé, bloom et profondeur de champ. Piloté par le scroll (ScrollTrigger). */
 import * as THREE from "three";
-import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
+import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "./vendor/jsm/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "./vendor/jsm/postprocessing/BokehPass.js";
+import { OutputPass } from "./vendor/jsm/postprocessing/OutputPass.js";
 
 const canvas = document.getElementById("can3d");
 const section = document.querySelector(".s0");
-const portrait = document.querySelector(".s0__portrait");
 const mobile = window.innerWidth < 860;
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- Rendu ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
+/* ================= Rendu ================= */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = !mobile;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-camera.position.set(0, 0, 9);
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffc6e0, 1.4); rim.position.set(-4, 1, -3); scene.add(rim);
+scene.background = new THREE.Color(0x050507);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
 
-/* ---------- Profil de la canette (33 cl, proportions réelles) ---------- */
-const R = 0.66, H = 2.3;
-const pts = [];
-const push = (r, y) => pts.push(new THREE.Vector2(r, y));
-push(0.0001, 0.06); push(0.25, 0.03); push(0.48, 0.0); push(0.56, 0.02); push(0.62, 0.08); push(R, 0.18);
-const WALL0 = pts.length;
-const WALL_STEPS = 44;
-for (let i = 0; i <= WALL_STEPS; i++) push(R, 0.18 + (i / WALL_STEPS) * (H - 0.58));
-const WALL1 = pts.length - 1;
-push(0.64, H - 0.3); push(0.58, H - 0.17); push(0.55, H - 0.08); push(0.57, H - 0.02); push(0.55, H); push(0.5, H - 0.04);
-push(0.3, H - 0.05); push(0.0001, H - 0.05);
-const geo = new THREE.LatheGeometry(pts, mobile ? 64 : 96);
-geo.translate(0, -H / 2, 0);
-
-/* ---------- Version écrasée (morph target) ---------- */
-const base = geo.attributes.position;
-const crushed = new Float32Array(base.array.length);
-for (let i = 0; i < base.count; i++) {
-  const x = base.getX(i), y = base.getY(i), z = base.getZ(i);
-  const h = (y + H / 2) / H;                          // 0 en bas, 1 en haut
-  let a = Math.atan2(z, x);
-  const r = Math.hypot(x, z);
-  a += 0.7 * h;                                        // torsion
-  const fold = Math.sin(h * Math.PI);                  // le milieu se plie le plus
-  const ridges = 1 + 0.2 * fold * Math.sin(a * 5 + h * 11) + 0.08 * Math.sin(a * 13 + h * 23) * fold;
-  const rr = r * ridges;
-  const ny = (y * 0.42) + 0.07 * Math.sin(h * Math.PI * 8) * fold;   // accordéon
-  crushed[i * 3] = rr * Math.cos(a) * 1.18;            // un peu aplatie
-  crushed[i * 3 + 1] = ny;
-  crushed[i * 3 + 2] = rr * Math.sin(a) * 0.82;
+/* Studio : une boîte noire avec des bandes lumineuses (softbox) qui dessinent
+   les reflets longs et le liseré lumineux sur le métal, comme en photo produit. */
+function studio() {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x020203, side: THREE.BackSide })));
+  const strip = (w, h, intensity, color, pos) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m);
+  };
+  strip(0.8, 16, 9, 0xffe1bd, [-9, 2, -6]);   // liseré chaud arrière gauche
+  strip(1.0, 16, 7, 0xffffff, [9, 1, -5]);    // liseré froid arrière droit
+  strip(10, 2.2, 1.6, 0xffffff, [0, 11, 2]);    // softbox du dessus
+  strip(3, 10, 1.2, 0xffd9b0, [-7, 0, 9]);    // fill doux avant gauche
+  strip(16, .6, 5, 0xffe7c9, [0, -3, -12]);   // bande basse arrière
+  return env;
 }
-const crushedGeo = geo.clone();
-crushedGeo.setAttribute("position", new THREE.BufferAttribute(crushed, 3));
-crushedGeo.computeVertexNormals();
-geo.computeVertexNormals();
-geo.morphAttributes.position = [crushedGeo.attributes.position];
-geo.morphAttributes.normal = [crushedGeo.attributes.normal];
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(studio(), 0.015).texture;
+scene.environmentIntensity = 0.6;
 
-/* ---------- Habillage : canette noire couverte de stickers Hajjaj ---------- */
-async function makeLabel() {
-  try { await document.fonts.load("120px Anton"); await document.fonts.load("700 60px 'Space Grotesk'"); } catch (e) {}
-  const W = 2048, Hc = 1024;
-  const c = document.createElement("canvas"); c.width = W; c.height = Hc;
-  const g = c.getContext("2d");
-  // v = index du profil ; la zone de l'étiquette va de WALL0 à WALL1
-  const n = pts.length - 1;
-  const yTop = Hc * (1 - WALL1 / n), yBot = Hc * (1 - WALL0 / n);
-  g.fillStyle = "#5f6066"; g.fillRect(0, 0, W, Hc);                          // métal nu
-  g.fillStyle = "#0c0c0e"; g.fillRect(0, yTop, W, yBot - yTop);              // corps noir
-  const bandH = yBot - yTop;
-  const rnd = mulberry(7);
-  const cols = ["#1d4fd8", "#1fa64a", "#e5322d", "#ffd22e", "#f06ba8", "#8e5bd8", "#f6efe3"];
+const key = new THREE.DirectionalLight(0xfff1e0, 1.1);
+key.position.set(5, 9, 7);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key, key.target);
+const rimLight = new THREE.DirectionalLight(0xffc89a, 2.2); rimLight.position.set(-6, 3, -8); scene.add(rimLight);
 
-  // fond : zellige discret (étoiles à 8 branches)
-  g.save(); g.globalAlpha = .12; g.strokeStyle = "#f6efe3"; g.lineWidth = 3;
-  for (let x = 40; x < W; x += 120) for (let y = yTop + 40; y < yBot; y += 120) star(g, x, y, 34, 8);
-  g.restore();
+/* ================= Géométrie d'une canette 33 cl ================= */
+const R = 0.66, H = 2.3, SEG = mobile ? 56 : 96;
+const V = (r, y) => new THREE.Vector2(r, y);
+const WALL_Y0 = 0.2, WALL_Y1 = H - 0.42;
+function lathe(points, seg = SEG) { const g = new THREE.LatheGeometry(points, seg); g.translate(0, -H / 2, 0); return g; }
 
+// paroi (porte l'étiquette) : v va de 0 à 1 sur la hauteur de l'étiquette
+const wallPts = []; for (let i = 0; i <= 50; i++) wallPts.push(V(R, WALL_Y0 + (i / 50) * (WALL_Y1 - WALL_Y0)));
+const wallGeo = lathe(wallPts);
+// fond embouti
+const bottomGeo = lathe([V(0.0001, 0.08), V(0.25, 0.065), V(0.4, 0.02), V(0.45, 0.0), V(0.51, 0.0), V(0.57, 0.035), V(0.63, 0.11), V(R, WALL_Y0)]);
+// épaule, col, bord roulé et couvercle avec ses rainures
+const topGeo = lathe([
+  V(R, WALL_Y1), V(0.655, WALL_Y1 + 0.08), V(0.63, WALL_Y1 + 0.18), V(0.595, WALL_Y1 + 0.27), V(0.575, H - 0.1),
+  V(0.58, H - 0.05), V(0.592, H - 0.015), V(0.578, H), V(0.556, H - 0.008), V(0.545, H - 0.035),
+  V(0.535, H - 0.085), V(0.515, H - 0.1), V(0.49, H - 0.088), V(0.43, H - 0.084), V(0.41, H - 0.094),
+  V(0.39, H - 0.084), V(0.2, H - 0.08), V(0.0001, H - 0.078)
+]);
+// languette (anneau + rivet), posée à plat sur le couvercle
+function tabGeometry() {
+  const s = new THREE.Shape();
+  const w = 0.2, h = 0.36, r = 0.09;
+  s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2);
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const hole = new THREE.Path(); hole.absellipse(0, -0.06, 0.062, 0.075, 0, Math.PI * 2, true); s.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 2, curveSegments: 16 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, H / 2 - 0.07, 0.07);
+  const rivet = new THREE.CylinderGeometry(0.03, 0.035, 0.02, 16); rivet.translate(0, H / 2 - 0.07, 0.15);
+  return mergeGeos([g.toNonIndexed(), rivet.toNonIndexed()]);
+}
+function mergeGeos(list) {
+  const pos = [], nor = [], uv = [];
+  list.forEach((g) => { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...(g.attributes.uv ? g.attributes.uv.array : new Float32Array(g.attributes.position.count * 2))); });
+  const m = new THREE.BufferGeometry();
+  m.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  m.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  m.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return m;
+}
+const tabGeo = tabGeometry();
+
+/* Version écrasée : torsion, accordéon, plis — appliquée à toutes les pièces */
+function crushPoint(x, y, z) {
+  const h = (y + H / 2) / H;
+  let a = Math.atan2(z, x); const r = Math.hypot(x, z);
+  a += 0.75 * h;
+  const fold = Math.sin(h * Math.PI);
+  const ridges = 1 + 0.22 * fold * Math.sin(a * 5 + h * 11) + 0.09 * fold * Math.sin(a * 13 + h * 23);
+  const rr = r * ridges;
+  return [rr * Math.cos(a) * 1.2, y * 0.4 + 0.075 * Math.sin(h * Math.PI * 8) * fold - 0.05, rr * Math.sin(a) * 0.8];
+}
+function addCrush(g) {
+  const pAttr = g.attributes.position, out = new Float32Array(pAttr.array.length);
+  for (let i = 0; i < pAttr.count; i++) out.set(crushPoint(pAttr.getX(i), pAttr.getY(i), pAttr.getZ(i)), i * 3);
+  const cg = g.clone(); cg.setAttribute("position", new THREE.BufferAttribute(out, 3)); cg.computeVertexNormals();
+  g.computeVertexNormals();
+  g.morphAttributes.position = [cg.attributes.position];
+  g.morphAttributes.normal = [cg.attributes.normal];
+}
+[wallGeo, bottomGeo, topGeo].forEach((g) => g.computeVertexNormals());
+const heroGeos = [wallGeo, bottomGeo, topGeo, tabGeo].map((g) => { const c = g.clone(); addCrush(c); return c; });
+
+/* ================= Matières ================= */
+const COLS = { blue: "#1d4fd8", green: "#1fa64a", red: "#e5322d", yellow: "#ffd22e", pink: "#f06ba8", mauve: "#8e5bd8", cream: "#f6efe3", ink: "#0b0b0d" };
+const metal = new THREE.MeshPhysicalMaterial({ color: 0xa9adb4, metalness: 1, roughness: 0.26, anisotropy: 0.75, anisotropyRotation: Math.PI / 2 });
+const tabMetal = new THREE.MeshPhysicalMaterial({ color: 0x9da1a8, metalness: 1, roughness: 0.3 });
+const label = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.12 });
+
+async function paintLabel() {
+  try { await document.fonts.load("120px Anton"); } catch (e) {}
+  const W = mobile ? 1536 : 2048, Hc = Math.round(W / 2.36);
+  const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = Hc; return [c, c.getContext("2d")]; };
+  const [cc, g] = mk();          // couleur
+  const [oc, o] = mk();          // ORM : vert = rugosité, bleu = métal
+  const ORM_INK = "rgb(255,105,200)", ORM_STICKER = "rgb(255,60,0)", ORM_LINE = "rgb(255,70,255)";
+  g.fillStyle = COLS.ink; g.fillRect(0, 0, W, Hc);
+  o.fillStyle = ORM_INK; o.fillRect(0, 0, W, Hc);
+  // motif fin de zellige imprimé en métal (lignes fines brillantes)
+  [g, o].forEach((ctx, k) => {
+    ctx.save(); ctx.strokeStyle = k ? ORM_LINE : "rgba(200,205,215,.22)"; ctx.lineWidth = 2;
+    for (let x = 0; x < W + 100; x += 110) for (let y = 0; y < Hc + 100; y += 110) star(ctx, x + (Math.floor(y / 110) % 2) * 55, y, 40, 8, false);
+    ctx.restore();
+  });
   const stickers = [
-    ["ANDY WAHLOO", "#ffd22e", "#0c0c0e"], ["MY ROCK STARS", "#e5322d", "#f6efe3"], ["ANDI WALOU", "#f6efe3", "#0c0c0e"],
-    ["LARACHE", "#1d4fd8", "#f6efe3"], ["LONDON", "#1fa64a", "#0c0c0e"], ["SOUND SYSTEM", "#f06ba8", "#0c0c0e"],
-    ["GNAWA", "#8e5bd8", "#f6efe3"], ["1432", "#ffd22e", "#1d4fd8"], ["ACID ARAB", "#f6efe3", "#e5322d"],
-    ["CAMDEN", "#e5322d", "#ffd22e"], ["KENTISH TOWN", "#1d4fd8", "#ffd22e"], ["HAJJAJ", "#1fa64a", "#f6efe3"]
+    ["ANDY WAHLOO", COLS.yellow, COLS.ink], ["MY ROCK STARS", COLS.red, COLS.cream], ["ANDI WALOU", COLS.cream, COLS.ink],
+    ["LARACHE", COLS.blue, COLS.cream], ["LONDON", COLS.green, COLS.ink], ["SOUND SYSTEM", COLS.pink, COLS.ink],
+    ["GNAWA", COLS.mauve, COLS.cream], ["1432", COLS.yellow, COLS.blue], ["ACID ARAB", COLS.cream, COLS.red],
+    ["CAMDEN", COLS.red, COLS.yellow], ["KENTISH TOWN", COLS.blue, COLS.yellow], ["HAJJAJ", COLS.green, COLS.cream]
   ];
+  const rnd = mulberry(11);
   let i = 0;
-  for (let x = 30; x < W - 60; x += 175 + rnd() * 40) {
+  const S = W / 2048;
+  for (let x = 40 * S; x < W - 140 * S; x += (230 + rnd() * 50) * S) {
     for (let k = 0; k < 2; k++) {
       const [txt, bg, fg] = stickers[i++ % stickers.length];
-      const y = yTop + bandH * (k ? .62 : .18) + (rnd() - .5) * bandH * .25;
-      const rot = (rnd() - .5) * .5;
-      const shape = i % 4;
-      g.save(); g.translate(x + 80, y + 40); g.rotate(rot);
-      g.fillStyle = "#f6efe3";                                                  // liseré blanc du sticker
-      if (shape === 0) { rr(g, -95, -50, 190, 100, 22); g.fill(); g.fillStyle = bg; rr(g, -87, -42, 174, 84, 16); g.fill(); }
-      else if (shape === 1) { g.beginPath(); g.arc(0, 0, 78, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); }
-      else if (shape === 2) { star(g, 0, 0, 92, 8, true); g.fillStyle = bg; star(g, 0, 0, 82, 8, true); }
-      else { rr(g, -110, -36, 220, 72, 36); g.fill(); g.fillStyle = bg; rr(g, -103, -29, 206, 58, 29); g.fill(); }
-      g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
-      const size = txt.length > 9 ? 26 : txt.length > 6 ? 34 : 44;
-      g.font = `${size}px Anton, Impact, sans-serif`;
-      const words = txt.split(" ");
-      words.forEach((w, j) => g.fillText(w, 0, (j - (words.length - 1) / 2) * size * 1.05));
-      g.restore();
+      const y = Hc * (k ? .7 : .3) + (rnd() - .5) * Hc * .2;
+      const rot = (rnd() - .5) * .5, shape = i % 4;
+      [[g, false], [o, true]].forEach(([ctx, orm]) => {
+        ctx.save(); ctx.translate(x + 100 * S, y); ctx.rotate(rot); ctx.scale(S * 1.25, S * 1.25);
+        const edge = orm ? ORM_STICKER : COLS.cream, fill = orm ? ORM_STICKER : bg;
+        ctx.fillStyle = edge;
+        if (shape === 0) { rr(ctx, -95, -50, 190, 100, 22); ctx.fill(); ctx.fillStyle = fill; rr(ctx, -87, -42, 174, 84, 16); ctx.fill(); }
+        else if (shape === 1) { ctx.beginPath(); ctx.arc(0, 0, 78, 0, 7); ctx.fill(); ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill(); }
+        else if (shape === 2) { star(ctx, 0, 0, 92, 8, true); ctx.fillStyle = fill; star(ctx, 0, 0, 82, 8, true); }
+        else { rr(ctx, -112, -38, 224, 76, 38); ctx.fill(); ctx.fillStyle = fill; rr(ctx, -104, -30, 208, 60, 30); ctx.fill(); }
+        if (!orm) {
+          ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const size = txt.length > 9 ? 26 : txt.length > 6 ? 34 : 46;
+          ctx.font = `${size}px Anton, Impact, sans-serif`;
+          const words = txt.split(" ");
+          words.forEach((w, j) => ctx.fillText(w, 0, (j - (words.length - 1) / 2) * size * 1.05));
+        }
+        ctx.restore();
+      });
     }
   }
-  // petites pastilles de couleur
-  for (let k = 0; k < 70; k++) {
-    g.fillStyle = cols[k % cols.length];
-    g.beginPath(); g.arc(rnd() * W, yTop + rnd() * bandH, 6 + rnd() * 10, 0, 7); g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return tex;
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+  label.map = tex(cc, true);
+  label.roughnessMap = tex(oc, false);
+  label.metalnessMap = label.roughnessMap;
+  label.roughness = 1; label.metalness = 1;
+  label.needsUpdate = true;
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function star(g, x, y, r, n, fill) {
@@ -125,125 +190,207 @@ function star(g, x, y, r, n, fill) {
   g.closePath(); fill ? g.fill() : g.stroke();
 }
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+paintLabel();
 
-const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .55, roughness: .28, clearcoat: 1, clearcoatRoughness: .08 });
-makeLabel().then((t) => { mat.map = t; mat.needsUpdate = true; });
-
-/* La canette héroïne */
-const hero = new THREE.Mesh(geo, mat);
-hero.morphTargetInfluences = [1];
+/* ================= La canette héroïne ================= */
+const hero = new THREE.Group();
+const heroParts = heroGeos.map((g, i) => {
+  const m = new THREE.Mesh(g, [label, metal, metal, tabMetal][i]);
+  m.morphTargetInfluences = [1]; m.castShadow = m.receiveShadow = true; hero.add(m); return m;
+});
 scene.add(hero);
 
-/* ---------- Gouttes de condensation ---------- */
-const DROPS = mobile ? 160 : 380;
-const dropGeo = new THREE.SphereGeometry(1, 10, 8);
-const dropMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ff, metalness: .1, roughness: 0, clearcoat: 1, transparent: true, opacity: 0, depthWrite: false });
-const drops = new THREE.InstancedMesh(dropGeo, dropMat, DROPS);
-const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
-const rnd = mulberry(42);
-for (let i = 0; i < DROPS; i++) {
-  const a = rnd() * Math.PI * 2, y = -H / 2 + 0.25 + rnd() * (H - 0.7);
-  const size = 0.007 + Math.pow(rnd(), 3) * 0.026;
-  v.set(Math.cos(a) * (R + size * .3), y, Math.sin(a) * (R + size * .3));
-  q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
-  s.set(size, size * 1.25, size * .45);
-  drops.setMatrixAt(i, m4.compose(v, q, s));
+// gouttes de condensation
+const DROPS = mobile ? 120 : 320;
+const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8),
+  new THREE.MeshPhysicalMaterial({ color: 0xe8efff, metalness: 0.1, roughness: 0, clearcoat: 1, transparent: true, opacity: 0, depthWrite: false }), DROPS);
+{
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1), n = new THREE.Vector3();
+  const rnd = mulberry(42);
+  for (let i = 0; i < DROPS; i++) {
+    const a = rnd() * Math.PI * 2, y = -H / 2 + WALL_Y0 + rnd() * (WALL_Y1 - WALL_Y0);
+    const size = 0.006 + Math.pow(rnd(), 3) * 0.022;
+    n.set(Math.cos(a), 0, Math.sin(a));
+    v.copy(n).multiplyScalar(R + size * .2).setY(y);
+    q.setFromUnitVectors(z, n); s.set(size, size * 1.3, size * .4);
+    drops.setMatrixAt(i, m4.compose(v, q, s));
+  }
 }
 hero.add(drops);
 
-/* ---------- Les autres canettes du cadre ---------- */
-const frameGroup = new THREE.Group(); scene.add(frameGroup);
-const plainGeo = geo.clone(); plainGeo.morphAttributes = {};
-const SLOTS = [];
-function layoutSlots() {
-  // le cadre entoure le portrait HTML : on convertit son rectangle écran en coordonnées 3D (plan z = 0)
-  const rect = portrait.getBoundingClientRect();
-  const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
-  const unit = visH / window.innerHeight;
-  const cx = (rect.left + rect.width / 2 - window.innerWidth / 2) * unit;
-  const cy = -(rect.top + rect.height / 2 - window.innerHeight / 2) * unit;
-  const w = rect.width * unit, h = rect.height * unit;
-  const scale = Math.min(w, h) / 9 / (H * .55);       // taille d'une canette du cadre
-  const stepX = 2 * R * scale * 1.2, stepY = H * scale * 1.06;
-  SLOTS.length = 0;
-  const left = cx - w / 2 - stepX * .7, right = cx + w / 2 + stepX * .7;
-  const top = cy + h / 2 + stepY * .55, bottom = cy - h / 2 - stepY * .55;
-  const nx = Math.max(3, Math.round((right - left) / stepX)), ny = Math.max(3, Math.round((top - bottom) / stepY));
-  for (let i = 0; i <= nx; i++) { const x = left + (i / nx) * (right - left); SLOTS.push([x, top], [x, bottom]); }
-  for (let j = 1; j < ny; j++) { const y = bottom + (j / ny) * (top - bottom); SLOTS.push([left, y], [right, y]); }
-  return scale;
-}
-let frameScale = layoutSlots();
-const frameCans = [];
-const heroSlot = 0;
-function buildFrame() {
-  frameCans.forEach((c) => frameGroup.remove(c)); frameCans.length = 0;
-  SLOTS.forEach((slot, i) => {
-    if (i === heroSlot) return;
-    const c = new THREE.Mesh(plainGeo, mat);
-    const from = new THREE.Vector3((rnd() - .5) * 30, (rnd() - .5) * 18, -6 - rnd() * 10);
-    c.userData = { from, to: new THREE.Vector3(slot[0], slot[1], 0), spin: (rnd() - .5) * 8, delay: rnd() * .35 };
-    c.visible = false;
-    frameGroup.add(c); frameCans.push(c);
-  });
-}
-buildFrame();
+/* ================= Le cadre : positions finales ================= */
+const FS = 0.2;                                    // échelle d'une canette du cadre
+const stepX = 2 * R * FS * 1.06, stepY = H * FS * 1.03;
+const NX = 9, NY = 7;                              // cases du cadre, coins compris
+const slots = [];
+const fx0 = -((NX - 1) / 2) * stepX, fy0 = ((NY - 1) / 2) * stepY;
+for (let i = 0; i < NX; i++) slots.push([fx0 + i * stepX, fy0]);                         // haut, gauche → droite
+for (let j = 1; j < NY; j++) slots.push([fx0 + (NX - 1) * stepX, fy0 - j * stepY]);      // droite, haut → bas
+for (let i = NX - 2; i >= 0; i--) slots.push([fx0 + i * stepX, fy0 - (NY - 1) * stepY]); // bas, droite → gauche
+for (let j = NY - 2; j >= 1; j--) slots.push([fx0, fy0 - j * stepY]);                    // gauche, bas → haut
+const N = slots.length;                            // 28 canettes, l'héroïne comprise
+const innerW = (NX - 2) * stepX, innerH = (NY - 2) * stepY;
+const frameW = NX * stepX, frameH = NY * stepY;
 
-/* ---------- Scroll : un seul paramètre p de 0 à 1 ---------- */
-let p = 0;
-ScrollTrigger.create({
-  trigger: section, start: "top top", end: "bottom bottom", scrub: reduce ? true : .6,
-  onUpdate(self) { p = self.progress; }
+// le portrait, dans la scène 3D, au centre du cadre
+const portraitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false });
+new THREE.TextureLoader().load("assets/img/billie-eilish.jpg", (tx) => { tx.colorSpace = THREE.SRGBColorSpace; portraitMat.map = tx; portraitMat.needsUpdate = true; });
+const pH = Math.min(innerH * 0.97, innerW * 0.97 * 1766 / 1283);
+const portrait = new THREE.Mesh(new THREE.PlaneGeometry(pH * 1283 / 1766, pH), portraitMat);
+portrait.position.z = -0.25; scene.add(portrait);
+
+/* ================= Les clones (instanciés) ================= */
+const NC = N - 1;
+const cloneParts = [wallGeo, bottomGeo, topGeo, tabGeo].map((g, i) => {
+  const im = new THREE.InstancedMesh(g, [label, metal, metal, tabMetal][i], NC);
+  im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
 });
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const ease = (x) => x * x * (3 - 2 * x);
-const seg = (a, b) => ease(clamp((p - a) / (b - a)));
+
+/* Disposition « colonne » (la multiplication) : les canettes couchées côte à côte
+   le long d'une diagonale, comme sur la référence, chacune un peu tournée. */
+const colDir = new THREE.Vector3(0.5, 1, -0.45).normalize();
+const colAxis = new THREE.Vector3().crossVectors(colDir, new THREE.Vector3(0, 0, 1)).normalize();
+const colSpacing = 2 * R * 1.07;
+const colBase = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), colAxis);
+const order = [];                                  // place k de chaque clone dans la colonne : +1, -1, +2, -2…
+for (let c = 0; c < NC; c++) order.push((c % 2 ? -1 : 1) * (Math.floor(c / 2) + 1));
+const K = Math.max(...order.map(Math.abs));
+function colPose(k, out) {
+  out.pos.copy(colDir).multiplyScalar(k * colSpacing);
+  out.quat.setFromAxisAngle(colAxis, k * 0.55).multiply(colBase);
+}
+const frameQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.55, 0));
+const slotOfClone = (c) => c + 1;                  // l'héroïne prend la case 0 (coin haut gauche)
+
+/* ================= Caméra : trajectoire en images clés ================= */
+let finalZ = 9;
+function fitFinal() {
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  finalZ = Math.max((frameH / 0.68) / (2 * tanH), (frameW / 0.88) / (2 * tanH * camera.aspect));
+}
+let keys = [];
+const posCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(1, 1, 1)], false, "centripetal");
+const tgtCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(1, 1, 1)], false, "centripetal");
+function buildCurves() {
+  keys = [
+    // p,    position caméra,      cible
+    [0.00, [0.4, 0.5, 5.4],        [0, -0.1, 0]],   // la canette écrasée
+    [0.22, [-2.2, 1.2, 4.8],       [0, 0.1, 0]],    // elle se reforme, on tourne autour
+    [0.34, [1.1, 2.7, 3.4],        [0, 0.55, 0]],   // gros plan sur le couvercle
+    [0.50, [7, 3, 20],             [0, 1.5, 0]],    // elle se multiplie : grand dézoom
+    [0.62, [-12, 15, 14],          [0, 6, 0]],      // plongée le long de la colonne
+    [0.72, [10, -7, 12],           [0, -4, 0]],     // contre-plongée, on redescend
+    [0.86, [0, -frameH * .06, finalZ], [0, -frameH * .06, 0]],   // face au cadre (un peu plus haut pour le titre)
+    [1.00, [0, -frameH * .06, finalZ], [0, -frameH * .06, 0]]
+  ];
+  // sur écran étroit, les gros plans reculent pour garder la canette entière
+  const far = camera.aspect < 0.9 ? 1.75 : 1;
+  keys.slice(0, 3).forEach((k) => { k[1] = k[1].map((v, i) => k[2][i] + (v - k[2][i]) * far); });
+  posCurve.points = keys.map((k) => new THREE.Vector3(...k[1]));
+  tgtCurve.points = keys.map((k) => new THREE.Vector3(...k[2]));
+}
+function curveParam(p) {
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i][0], b = keys[i + 1][0];
+    if (p <= b) { const t = (p - a) / (b - a); const e = t * t * (3 - 2 * t); return (i + (0.35 * t + 0.65 * e)) / (keys.length - 1); }
+  }
+  return 1;
+}
+
+/* ================= Post-traitement (ordinateur) ================= */
+let composer = null, bokeh = null;
+if (!mobile) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bokeh = new BokehPass(scene, camera, { focus: 5, aperture: 0.002, maxblur: 0.009 });
+  composer.addPass(bokeh);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.28, 0.5, 0.92));
+  composer.addPass(new OutputPass());
+}
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  frameScale = layoutSlots(); buildFrame();
+  if (composer) composer.setSize(w, h);
+  fitFinal(); buildCurves();
 }
 window.addEventListener("resize", resize); resize();
+
+/* ================= Scroll ================= */
+let p = 0;
+ScrollTrigger.create({ trigger: section, start: "top top", end: "bottom bottom", scrub: reduce ? true : 0.8, onUpdate(self) { p = self.progress; } });
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => x * x * (3 - 2 * x);
+const easeIO = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const seg = (a, b) => ease(clamp((p - a) / (b - a)));
 
 let visible = true;
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(section);
 
+const A = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+const Bp = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+const m4 = new THREE.Matrix4(), vS = new THREE.Vector3(), qA = new THREE.Quaternion(), vP = new THREE.Vector3(), slot0 = new THREE.Vector3(slots[0][0], slots[0][1], 0);
+const heroCol = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }; colPose(0, heroCol);
+const spinQ = new THREE.Quaternion(), eul = new THREE.Euler();
+const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
 const clock = new THREE.Clock();
+
 renderer.setAnimationLoop(() => {
   if (!visible) return;
   const t = clock.getElapsedTime();
-  const reform = seg(.06, .38);               // 1. la canette se reforme
-  const gather = seg(.52, .8);                // 2. les canettes forment le cadre
-  const reveal = seg(.78, .9);                // 3. le portrait apparaît
+  const reform = seg(.04, .26);          // 1. la canette se reforme
+  const multiply = seg(.36, .56);        // 2. elle se multiplie en colonne
+  const gather = clamp((p - .66) / .2);  // 3. les canettes rejoignent le cadre (échelonné)
+  const reveal = seg(.84, .9);           // 4. le portrait apparaît
 
-  hero.morphTargetInfluences[0] = 1 - reform;
-  dropMat.opacity = .45 * seg(.3, .42) * (1 - gather * .6);
+  /* --- héroïne --- */
+  heroParts.forEach((m) => { m.morphTargetInfluences[0] = 1 - reform; });
+  drops.material.opacity = .5 * seg(.22, .3) * (1 - seg(.4, .5));
+  const idle = reduce ? 0 : t * 0.25;
+  spinQ.setFromEuler(eul.set(0.25 * (1 - reform) + 0.12, idle + p * 6, -0.35 * (1 - reform) - 0.1));
+  const hg = easeIO(clamp(gather / .5));
+  qA.copy(spinQ).slerp(heroCol.quat, multiply).slerp(frameQuat, hg);
+  hero.position.set(0, 0, 0).lerp(slot0, hg);
+  hero.position.z += Math.sin(hg * Math.PI) * 2.5;
+  hero.quaternion.copy(qA);
+  hero.scale.setScalar(THREE.MathUtils.lerp(0.85 + reform * 0.15, FS, hg));
 
-  // héroïne : au centre, grossit en se reformant, puis rejoint sa place dans le cadre
-  const bigScale = mobile ? .95 : 1.15;
-  const slot = SLOTS[heroSlot];
-  const sc = THREE.MathUtils.lerp(.8 + reform * (bigScale - .8), frameScale, gather);
-  hero.scale.setScalar(sc);
-  hero.position.set(THREE.MathUtils.lerp(0, slot[0], gather), THREE.MathUtils.lerp(-0.1, slot[1], gather), 0);
-  const idle = reduce ? 0 : t * .35;
-  hero.rotation.set(
-    THREE.MathUtils.lerp(.35 - reform * .2, 0, gather),
-    idle + p * 9,
-    THREE.MathUtils.lerp(-.5 + reform * .25, 0, gather)
-  );
+  /* --- clones --- */
+  for (let c = 0; c < NC; c++) {
+    const k = order[c];
+    // apparition : chaque canette sort de sa voisine, de proche en proche
+    const start = (Math.abs(k) - 1) / K * 0.75;
+    const em = easeIO(clamp((multiply - start) / 0.25));
+    colPose(k - Math.sign(k), Bp);                                      // la voisine d'où elle sort
+    colPose(k, A);                                                      // sa place dans la colonne
+    A.pos.lerpVectors(Bp.pos, A.pos, em);
+    A.quat.copy(Bp.quat.slerp(A.quat, em));
+    A.pos.addScaledVector(colAxis, Math.sin(t * 0.8 + k) * 0.04 * em);   // légère respiration
+    // vers le cadre, dans l'ordre des cases : le cadre se construit en tournant
+    const s = slotOfClone(c), slot = slots[s];
+    const gs = easeIO(clamp((gather - (s / N) * 0.5) / 0.5));
+    vP.set(slot[0], slot[1], 0);
+    vP.lerpVectors(A.pos, vP, gs);
+    vP.z += Math.sin(gs * Math.PI) * 2.5;                               // arc vers la caméra pendant le vol
+    qA.copy(A.quat).slerp(frameQuat, gs);
+    vS.setScalar(THREE.MathUtils.lerp(1, FS, gs) * (em > 0.001 ? 1 : 0.0001));
+    m4.compose(vP, qA, vS);
+    for (const im of cloneParts) im.setMatrixAt(c, m4);
+  }
+  for (const im of cloneParts) im.instanceMatrix.needsUpdate = true;
 
-  frameCans.forEach((c) => {
-    const { from, to, spin, delay } = c.userData;
-    const k = ease(clamp((gather - delay) / (1 - delay)));
-    c.visible = k > 0;
-    c.position.lerpVectors(from, to, k);
-    c.scale.setScalar(frameScale);
-    c.rotation.set((1 - k) * spin, (1 - k) * spin * 2 + t * .2 * (1 - k) + k * .4, 0);
-  });
+  /* --- portrait --- */
+  portraitMat.opacity = reveal;
 
-  portrait.style.opacity = reveal;
-  canvas.style.opacity = 1 - seg(.93, 1);
-  renderer.render(scene, camera);
+  /* --- caméra --- */
+  const u = curveParam(p);
+  posCurve.getPoint(u, camPos); tgtCurve.getPoint(u, camTgt);
+  camera.position.copy(camPos); camera.lookAt(camTgt);
+
+  if (composer) {
+    bokeh.uniforms.focus.value = camPos.distanceTo(camTgt);
+    bokeh.uniforms.aperture.value = 0.0022 * (1 - seg(.8, .88));
+    composer.render();
+  } else renderer.render(scene, camera);
 });

@@ -57,7 +57,7 @@ const cansBox = document.getElementById("cans");
 const s0 = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s0", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
   onUpdate(self) { setMode(self.progress < .3 ? "pulse" : "full"); } } });
 s0.to(".b1", { opacity: 0, y: -30, duration: .04 }, .05);
-beat(s0, ".b0b", .36, .1, .04);
+beat(s0, ".b0b", .3, .06, .03);
 s0.fromTo(".b0c", { opacity: 0 }, { opacity: 1, duration: .05 }, .84).to(".b0c", { opacity: 0, duration: .04 }, .95).to({}, { duration: .01 }, .99);
 
 /* ---------- Scène 1 : Andi walou, l'exil ---------- */
