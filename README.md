@@ -1,10 +1,9 @@
-# Hassan Hajjaj · My Rock Stars : Face A / Face B
+# Hassan Hajjaj · My Rock Stars : la chambre noire
 
 Storyscrolling autour de l'exposition *Hassan Hajjaj, My Rock Stars* (Musée de la musique, Philharmonie de Paris, 22/09/2026 – 25/04/2027).
 Projet étudiant, workshop LISAA, décembre 2026. **Usage strictement pédagogique.**
 
-Concept « Le sound system » : la page est une mixtape. Chaque scène est une piste de la tracklist fixe en haut,
-le scroll fait office de tête de lecture et sa vitesse fait monter le tempo (BPM) des animations et du son.
+Concept « La chambre noire » : la vie de Hajjaj se révèle comme un tirage, du gris à la couleur.
 
 ## Concept : la chambre noire
 Le site est un bain de révélateur. Une lumière inactinique (un calque rouge en `mix-blend-mode: multiply` sur toute la page) tient le visiteur dans le labo.
