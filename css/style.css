@@ -73,7 +73,7 @@ a { color: inherit; }
 .s1__street { position: absolute; left: 4vw; bottom: 4vh; font-family: var(--display); font-size: 18vw; line-height: .8; color: rgba(255,255,255,.05); }
 .rain { position: absolute; inset: -20% 0 0; background: repeating-linear-gradient(105deg, transparent 0 18px, rgba(255,255,255,.07) 18px 19px); animation: rain .6s linear infinite; }
 @keyframes rain { to { transform: translateY(20%); } }
-.hard span { display: inline-block; font-family: var(--display); font-size: clamp(2rem, 6vw, 5.5rem); line-height: 1; text-transform: uppercase; opacity: 0; }
+.hard span { display: block; margin: .1em 0; font-family: var(--display); font-size: clamp(2rem, 6vw, 5.5rem); line-height: 1; text-transform: uppercase; opacity: 0; }
 
 /* ---------- La canette ---------- */
 .cans { position: fixed; left: 50%; bottom: 9vh; z-index: 4; width: 0; height: 0; pointer-events: none; }
