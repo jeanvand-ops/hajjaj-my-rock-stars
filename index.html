@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=v3">
+  <link rel="stylesheet" href="css/lenis.css?v=v4">
+  <link rel="stylesheet" href="css/style.css?v=v4">
 </head>
 <body>
 
@@ -65,8 +66,14 @@
           <button class="enter" id="enter">Entrer avec le son</button>
           <p class="s1__hint">ou scrolle en silence</p>
         </div>
-        <div class="beat b0b"><p class="big">Andy Wahloo.</p><p class="sub">Ce que les autres jettent, il en fait un cadre pour ses rock stars.</p></div>
-        <div class="beat b0c"><p class="kicker">Musée de la musique · 22.09.2026 – 25.04.2027</p><h1 class="s0__title">Hassan Hajjaj <span>My Rock Stars</span></h1></div>
+        <!-- le texte tourne autour de la canette, d'un côté et de l'autre, tout au long du prologue -->
+        <div class="beat orb o1"><div class="side l"><p class="kicker">Maroc · 1961</p><p class="huge">Larache</p></div><div class="side r"><p class="sub">Hassan Hajjaj naît dans un port de pêche, face à l'Atlantique.</p></div></div>
+        <div class="beat orb o2"><div class="side l"><p class="huge">Ce qu'on jette.</p></div><div class="side r"><p class="sub">Une canette écrasée. Personne ne la regarde. Lui, si.</p></div></div>
+        <div class="beat orb o3"><div class="side l"><p class="kicker">Le geste</p></div><div class="side r"><p class="mid">Ramasser. Redresser. Faire briller.</p></div></div>
+        <div class="beat orb b0b"><div class="side l"><p class="huge">Andy Wahloo.</p></div><div class="side r"><p class="sub">Ce que les autres jettent, il en fait un cadre pour ses rock stars.</p></div></div>
+        <div class="beat orb o4"><div class="side l"><p class="mid">Canettes de soda, boîtes de conserve, boîtes d'allumettes.</p></div><div class="side r"><p class="sub">Le quotidien du souk devient le cadre de ses photos.</p></div></div>
+        <div class="beat orb o5"><div class="side l"><p class="huge">Pièce</p></div><div class="side r"><p class="huge">par pièce.</p><p class="sub">Le cadre se construit autour de celle qui va poser.</p></div></div>
+        <div class="beat b0c"><p class="kicker">Musée de la musique · 22.09.2026 – 25.04.2027</p><h1 class="s0__title">Hassan Hajjaj <span>My Rock Stars</span></h1><p class="s0__cap">Billie Eilish, 2019/1440 © Hassan Hajjaj</p></div>
       </div>
     </section>
 
@@ -195,10 +202,15 @@
     <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Citations de Hassan Hajjaj sur Londres : <cite>London Burning</cite> (Thames &amp; Hudson), traduction des étudiants. Autres citations : entretien avec Taous Dahmani, catalogue de l'exposition (éditions Textuel). Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
   </footer>
 
+  <aside class="nowplaying" id="np" aria-label="Musique en cours">
+    <div id="yt"></div>
+    <p><span>En écoute</span>Acid Arab, Ghita Lahmamssi &amp; Sofiane Saidi · « Goulou Marhaba »<small>Clip officiel, lu depuis YouTube</small></p>
+  </aside>
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=v3"></script>
+  <script src="js/vendor/lenis.min.js"></script>
+  <script src="js/main.js?v=v4"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/can3d.js?v=v3"></script>
+  <script type="module" src="js/can3d.js?v=v4"></script>
 </body>
 </html>

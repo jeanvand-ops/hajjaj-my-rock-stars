@@ -5,6 +5,14 @@
 gsap.registerPlugin(ScrollTrigger);
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* ---------- Défilement fluide (Lenis), synchronisé avec GSAP ---------- */
+const lenis = reduce || !window.Lenis ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: true });
+if (lenis) {
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
 /* ---------- Tempo : la vitesse de scroll fait monter le BPM ---------- */
 const BASE_BPM = 96, MAX_BPM = 140;
 let bpm = BASE_BPM, targetBpm = BASE_BPM;
@@ -55,10 +63,23 @@ const cansBox = document.getElementById("cans");
 
 /* ---------- Prologue : textes autour de la canette 3D (la 3D est dans can3d.js) ---------- */
 const s0 = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s0", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
-  onUpdate(self) { setMode(self.progress < .3 ? "pulse" : "full"); } } });
+  onUpdate(self) { setMode(self.progress < .38 ? "pulse" : "full"); } } });
 s0.to(".b1", { opacity: 0, y: -30, duration: .04 }, .05);
-beat(s0, ".b0b", .3, .06, .03);
-s0.fromTo(".b0c", { opacity: 0 }, { opacity: 1, duration: .05 }, .84).to(".b0c", { opacity: 0, duration: .04 }, .95).to({}, { duration: .01 }, .99);
+/* texte en orbite : la colonne gauche arrive de la gauche, la droite de la droite */
+function orb(tl, sel, at, hold, fade = .025) {
+  tl.fromTo(sel + " .l", { opacity: 0, x: -70 }, { opacity: 1, x: 0, duration: fade }, at)
+    .fromTo(sel + " .r", { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: fade }, at + fade * .4)
+    .to(sel + " .l", { opacity: 0, x: -40, duration: fade }, at + fade + hold)
+    .to(sel + " .r", { opacity: 0, x: 40, duration: fade }, at + fade * 1.4 + hold);
+}
+orb(s0, ".o1", .075, .06);
+orb(s0, ".o2", .19, .06);
+orb(s0, ".o3", .3, .04, .02);
+orb(s0, ".b0b", .42, .08, .03);
+orb(s0, ".o4", .585, .065);
+orb(s0, ".o5", .72, .08);
+s0.to(".s0__pin", { "--vig": 0, duration: .05 }, .845);
+s0.fromTo(".b0c", { opacity: 0 }, { opacity: 1, duration: .04 }, .885).to(".b0c", { opacity: 0, duration: .03 }, .965).to({}, { duration: .01 }, .99);
 
 /* ---------- Scène 1 : Andi walou, l'exil ---------- */
 const s1 = gsap.timeline({
@@ -149,7 +170,9 @@ s2tl.to(".s2__vinyl", { opacity: 0, duration: .5 }, 8.6)
 /* Bouton d'entrée : lance le son et avance d'un écran */
 document.getElementById("enter").addEventListener("click", () => {
   if (btn.getAttribute("aria-pressed") !== "true") btn.click();
-  window.scrollTo({ top: window.innerHeight * 2, behavior: reduce ? "auto" : "smooth" });
+  const y = window.innerHeight * 2.6;
+  if (lenis) lenis.scrollTo(y, { duration: 3.2 });
+  else window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
 });
 
 /* ---------- Scène 3 : la séance, 4 faders = 4 couches, puis le flash ---------- */
@@ -258,13 +281,14 @@ function noise(time, decay, gain = 0.15) {
 }
 function schedule() {
   const sixteenth = 60 / bpm / 4;
+  const m = musicOn ? "none" : mode;              // le vrai morceau prend le relais : la boucle se tait
   while (nextBeat < ctx.currentTime + 0.1) {
     const step = beatCount % 16;
-    if (mode === "larache") {                                                         // guembri lointain
+    if (m === "larache") {                                                         // guembri lointain
       if (step === 0 || step === 6) hit(nextBeat, [98, 110, 131, 87][(beatCount >> 4) % 4], 0.9, "triangle", 0.18);
-    } else if (mode === "pulse") {                                                    // battement sourd
+    } else if (m === "pulse") {                                                    // battement sourd
       if (step === 0) hit(nextBeat, 70, 0.6, "sine", 0.45);
-    } else if (mode === "full") {
+    } else if (m === "full") {
       if (step % 4 === 0) hit(nextBeat, 120, 0.35, "sine", 0.7);                      // tbel / kick
       if ([0, 3, 4, 7, 8, 11, 12, 15].includes(step)) noise(nextBeat, 0.05, step % 4 === 3 ? 0.2 : 0.1); // qraqeb
       if (layers >= 3 && step % 8 === 6) hit(nextBeat, 98, 0.4, "triangle", 0.25);   // guembri
@@ -279,4 +303,48 @@ btn.addEventListener("click", () => {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume(); nextBeat = ctx.currentTime + 0.05; timer = setInterval(schedule, 25);
   } else { clearInterval(timer); ctx && ctx.suspend(); }
+  if (on) loadYT();
+  syncMusic();
 });
+
+/* ---------- La musique d'Acid Arab : quand ça va mieux ----------
+   Le morceau est lu par le lecteur YouTube officiel (clip publié par le groupe),
+   visible dans un petit encart « En écoute » : pas de fichier audio copié sur le site.
+   Il entre quand le cadre se forme et que la couleur arrive, se tait pendant l'exil,
+   et revient pour la rencontre sonore (scène 4). */
+const MUSIC_ID = "Q8ANK6gotkk";      // Acid Arab, Ghita Lahmamssi & Sofiane Saidi, Goulou Marhaba (Official Video)
+const np = document.getElementById("np");
+let yt = null, ytReady = false, ytFailed = false, musicOn = false, zoneFrame = false, zoneS4 = false, fadeT = null;
+function loadYT() {
+  if (window.YT || document.getElementById("ytapi")) return;
+  const sc = document.createElement("script"); sc.id = "ytapi"; sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc);
+}
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player("yt", {
+    videoId: MUSIC_ID, host: "https://www.youtube-nocookie.com",
+    playerVars: { playsinline: 1, rel: 0, controls: 1, start: 0 },
+    events: { onReady() { ytReady = true; syncMusic(); }, onError() { ytFailed = true; syncMusic(); } }
+  });
+};
+function fadeTo(vol, then) {
+  clearInterval(fadeT);
+  let v = yt.getVolume ? yt.getVolume() : 0;
+  fadeT = setInterval(() => {
+    v += Math.sign(vol - v) * 4;
+    if (Math.abs(vol - v) <= 4) { v = vol; clearInterval(fadeT); then && then(); }
+    yt.setVolume(v);
+  }, 40);
+}
+function syncMusic() {
+  const want = btn.getAttribute("aria-pressed") === "true" && (zoneFrame || zoneS4) && !ytFailed;
+  np.classList.toggle("is-on", want && ytReady);
+  if (!ytReady || want === musicOn) return;
+  musicOn = want;
+  if (want) { yt.setVolume(0); yt.playVideo(); fadeTo(85); }
+  else fadeTo(0, () => yt.pauseVideo());
+}
+ScrollTrigger.create({ trigger: ".s0", start: "top top", end: "bottom bottom",
+  onUpdate(self) { const z = self.progress >= .86; if (z !== zoneFrame) { zoneFrame = z; syncMusic(); } },
+  onLeave() { zoneFrame = false; syncMusic(); } });
+ScrollTrigger.create({ trigger: ".s4", start: "top 60%", end: "bottom 40%",
+  onToggle(self) { zoneS4 = self.isActive; syncMusic(); } });
