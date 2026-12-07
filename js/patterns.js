@@ -159,6 +159,7 @@ export const FABRICS = {
   majorelle:() => zellige("#2346d8", "#f7c52c", "#ffffff", "#0e1a5a", 3),
   rose:     () => kilim(["#e8467c", "#ff9f1c", "#2346d8", "#f4e3c6", "#1a9a6a"], "#2a0f14"),
   vert:     () => zellige("#0f7a4a", "#ffd23a", "#f4e3c6", "#06331f", 4),
+  bleu:     () => wax("#1b3fc4", "#14915a", "#ffd23a", 5),
   keziah:   () => zigzag("#d92a66", "#ff9cc0", "#8e1240"),
   billie:   () => zellige("#1b3fc4", "#d8262c", "#ffffff", "#0b145a", 5),
   amadou:   () => kilim(["#1aa6b7", "#d8262c", "#ffffff", "#1a3fc0"], "#0b145a"),

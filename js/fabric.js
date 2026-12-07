@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v16";
+import { FABRICS, threads, grain } from "./patterns.js?v=v19";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -100,17 +100,25 @@ vec3 ribbon(vec2 q) {
   float taper = 1.0 - .25 * smoothstep(.75, 1.0, abs(v - .5) * 2.0);
   return c + wd * (u * uWid * (1. + W * .9) * taper) + nd * relief(q) * (1. - W * .4) + uPos * (1. - W);
 }
-// une bande déchirée, suspendue derrière les œuvres
+// une bande déchirée : elle traverse l'écran en diagonale, du haut à gauche vers le bas à droite, avec du volume
 vec3 hang(vec2 q, float k) {
   float u = (q.x - (k - 1.) / 3.) * 3., v = q.y;
+  float L = length(uView) * 1.25;
   float s = v * uLen - uFlow * .35 + k * 7.;
-  float y = -uView.y * .78 + v * uView.y * (1.0 + sel(uHZ, k) * -.02);   // les bandes montent du bas, leur bout déchiré flotte sous le titre
-  float x = sel(uHX, k) * uView.x + .45 * sin(s * .18 + uPhase * .8 + k * 2.) + .2 * sin(s * .41 - uTime * .3 + k);
-  float z = sel(uHZ, k) + .5 * sin(s * .23 + k + uPhase);
-  float th = .35 * sin(s * .15 + uPhase + k * 1.7);
-  vec3 wd = vec3(cos(th), 0., sin(th)), nd = vec3(-sin(th), 0., cos(th));
-  float r = uAmp * (.45 * snoise(vec3(u * 1.4 + k * 5., s * .12, uTime * .1)) + .16 * sin(u * 8. + s * .05 + snoise(vec3(u, s * .08, uTime * .07)) * 1.5));
-  return vec3(x, y, z) + wd * (u * sel(uHW, k) * uView.x) + nd * r;
+  float ang = sel(uHX, k);                                   // pente de chaque bande
+  vec2 d = vec2(cos(ang), sin(ang)), n = vec2(-d.y, d.x);
+  vec2 c = n * sel(uHZ, k) * uView.y;                        // décalage perpendiculaire : les bandes restent parallèles
+  float t = (.5 - v) * L;
+  // grande ondulation dans le plan, et profondeur propre à chaque bande
+  c += d * t + n * (.7 * sin(s * .14 + uPhase * .8 + k * 2.) + .25 * sin(s * .37 - uTime * .25 + k));
+  float z = -1.4 - k * 1.1 + .9 * sin(s * .19 + k + uPhase);
+  // la bande vrille doucement sur sa longueur : on voit des plis, l'endroit, l'envers
+  float th = .75 * sin(s * .12 + uPhase + k * 1.7) + .3 * sin(s * .29 - uTime * .2);
+  vec3 wd = vec3(n * cos(th), sin(th)), nd = vec3(-n * sin(th), cos(th));
+  float r = uAmp * (.75 * snoise(vec3(u * 1.3 + k * 5., s * .13, uTime * .1))
+          + .32 * sin(u * 9. + s * .06 + snoise(vec3(u, s * .08, uTime * .07)) * 1.8)
+          + .25 * snoise(vec3(u * 3., s * .4 - uTime * .3, k)) * smoothstep(.2, .5, abs(u)));
+  return vec3(c, z) + wd * (u * sel(uHW, k) * uView.x) + nd * r;
 }
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
@@ -118,7 +126,7 @@ vec3 clothP(vec2 q) {
   if (T > 0.) {
     p = mix(p, hang(q, aStrip), T);
     float arc = sin(T * 3.14159);
-    p += vec3((aStrip - 1.) * 3.5, 0., 2.0 + aStrip) * arc;   // les bandes s'écartent en vol, sans se croiser
+    p += vec3((aStrip - 1.) * 2.5, (1. - aStrip) * 1.5, 1.5 + aStrip * .8) * arc;   // les bandes s'écartent en vol, sans se croiser
   }
   return p;
 }
@@ -133,10 +141,10 @@ const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 },
   uView: { value: new THREE.Vector2(24, 15) }, uPos: { value: new THREE.Vector3() },
-  uHX: { value: mobile ? new THREE.Vector3(-.4, .02, .4) : new THREE.Vector3(-.36, .02, .27) },
-  uHW: { value: mobile ? new THREE.Vector3(.2, .28, .16) : new THREE.Vector3(.12, .16, .085) },
-  uHZ: { value: new THREE.Vector3(-1.2, -3.4, -2.2) },
-  uTexA: { value: TEX.majorelle }, uTexB: { value: TEX.majorelle }, uGrain: { value: grn }, uEmb: { value: .7 }
+  uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
+  uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
+  uHZ: { value: mobile ? new THREE.Vector3(.3, -.02, -.33) : new THREE.Vector3(-.02, -.3, -.6) },   // décalage perpendiculaire
+  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
 };
 // trois lés cousus bord à bord : tant qu'ils sont réunis on ne voit qu'une étoffe ; ensuite ils se déchirent
 const SX = mobile ? 22 : 44, SY = mobile ? 360 : 720, parts = [];
@@ -167,36 +175,30 @@ mat.onBeforeCompile = (sh) => {
   sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\n" + sh.vertexShader
     .replace("#include <beginnormal_vertex>", NORMAL_CODE + `
       float T = tearK(aStrip);
-      vPat = vec2(q.x * uWid, q.y * uLen - mix(uFlow, uFlow * .35, T)) / uCell;
+      vPat = vec2(q.x * uWid, q.y * mix(uLen, length(uView) * 1.25, T) - mix(uFlow, uFlow * .35, T)) / uCell;
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
       vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen; vWL = sel(uHW, aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH;\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH;\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
       float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
       float dEdge = vT > .02 ? min(dg, dl) : dg;
-      float FW = .16, e01 = dEdge / FW, fray = 0.;
+      float FW = .34, e01 = dEdge / FW, fray = 0.;
       if (e01 < 1.) {
         float side = vT > .02 && dl < dg ? sign(vUL) : sign(vU);
-        float tt = vS * 11. + side * 31.7, id = floor(tt);
+        float tt = vS * 13. + side * 31.7, id = floor(tt);
         float h = fract(sin(id * 12.9898 + side * 78.233) * 43758.5453);
-        // lisière : un bord franc mais irrégulier, d'où sortent quelques fils de longueurs inégales
-        float base = .5 + .22 * sin(vS * 2.3 + side) * sin(vS * 5.1);
-        float fr = fract(tt + .2 * sin(e01 * 6. + id));
-        bool thread = h > .45 && fr < .3 && (1. - e01) < (h - .45) * 1.9;
+        // lisière : un bord irrégulier ; au-delà, des fils de trame libres qui ondulent avec le tissu
+        float base = .62 + .16 * sin(vS * 2.3 + side) * sin(vS * 5.1) + .08 * sin(vS * 23. + side);
+        float fr = fract(tt + .28 * sin(e01 * 5. + id * 1.7 + uTime * 1.3) * (1. - e01));
+        bool thread = h > .28 && fr < .34 && (1. - e01) < .1 + (h - .28) * 1.2;
         if (e01 < base && !thread) discard;
         fray = 1. - e01;
       }
-      // bout déchiré des bandes, en haut
-      if (vT > .02) {
-        float de = (1. - vV) * 26. / FW;
-        float tt2 = vU * 140., h2 = fract(sin(floor(tt2) * 7.31) * 9137.1);
-        float base2 = .55 + .35 * sin(vU * 47.) * sin(vU * 13.);
-        if (de < 1. && de < base2 && !(h2 > .5 && fract(tt2) < .3 && (1. - de) < (h2 - .5) * 2.)) discard;
-      }`)
+`)
     .replace("#include <map_fragment>", `
       vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
       embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));   // le motif est brodé : il sort de la toile
@@ -204,7 +206,7 @@ mat.onBeforeCompile = (sh) => {
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
       float ao = 1.0 - clamp(cav, 0.0, .62);
-      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + fray * .18);`)
+      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + fray * .45);`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       {
         // relief de broderie : la pente du motif incline la normale (comme un jacquard)
@@ -268,7 +270,7 @@ renderer.setAnimationLoop(() => {
   U.uPhase.value = t * .12;
   U.uFlow.value = G.scroll * (mobile ? .006 : .009);     // le tissu défile avec la page, il ne se déplace pas en bloc
   U.uAmp.value = G.amp; U.uBeat.value = G.beat * (G.beatPulse || 0);
-  cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.hero)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
+  cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
   U.uWrap.value = G.wrap; U.uTear.value = G.tear;
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;

@@ -95,7 +95,7 @@ body.is-dark .meter { color: var(--cream); }
 
 /* 03 · anatomie */
 .s3 { height: 900vh; }
-.ana__head { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); z-index: 3; opacity: 0; color: var(--ink); }
+.ana__head { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); z-index: 3; opacity: 0; color: var(--ink); text-shadow: 0 0 18px var(--cream), 0 0 6px var(--cream), 0 0 2px var(--cream); }
 .ana__head .label { color: var(--muted); }
 .ana__head h2 { font-size: clamp(2.2rem, 4.4vw, 4.4rem); margin-top: .6rem; }
 .ana__stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: var(--hdr); }
@@ -121,7 +121,7 @@ body.is-dark .meter { color: var(--cream); }
 
 /* 03 · galerie */
 .s3b { height: 820vh; }
-.gal__label { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); color: var(--muted); z-index: 3; opacity: 0; }
+.gal__label { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); color: var(--ink); z-index: 3; opacity: 0; text-shadow: 0 0 12px var(--cream), 0 0 4px var(--cream); }
 .works { position: absolute; inset: 0; }
 .work { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; padding-top: var(--hdr); opacity: 0; pointer-events: none; }
 .work img { height: min(74vh, 110vw); width: auto; aspect-ratio: 1017 / 1400; object-fit: cover; box-shadow: 0 50px 100px rgba(20,10,10,.45), 0 10px 24px rgba(20,10,10,.3); }

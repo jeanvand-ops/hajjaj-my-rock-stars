@@ -18,39 +18,40 @@ const goto = (y, d) => lenis ? lenis.scrollTo(y, { duration: d || 2 }) : window.
 
 /* ---------- L'état du tissu, calculé au scroll ---------- */
 // seq : la suite des étoffes portées par le tissu principal
-const SEQ = ["majorelle", "vert", "rose", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "vert"];
-const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
+const SEQ = ["safran", "bleu", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "safran"];
+const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
 const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
-  // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit, puis la lumière monte
-  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, dark: 1, tex: 0 }],
-  ["#accroche", .08, { hero: 1, dark: 1 }],
-  ["#accroche", .3,  { gx: 6, hero: 0, dark: 0, lift: .6 }],
-  ["#accroche", .5,  { tex: 0 }],
-  ["#accroche", .7,  { tex: 1 }],
-  ["#manifeste", .15,{ gx: 6, tex: 1, lift: .6 }],
-  ["#manifeste", .35,{ tex: 2, amp: 1.15, lift: 0 }],
-  ["#manifeste", .8, { gx: 6, wrap: 0, tex: 2 }],
-  // manifeste → anatomie : l'étoffe vient envelopper l'écran, puis se déchire en trois et découvre le portrait
-  ["#manifeste", 1,  { gx: 0, wrap: .55, amp: 1 }],
-  ["#anatomie", .05, { wrap: 1, tear: 0, tex: 3 }],
-  ["#anatomie", .15, { wrap: 0, tear: 1 }],
+  // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
+  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0 }],
+  ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: 0 }],
+  ["#accroche", .3,  { hero: 0, dark: 0 }],
+  ["#accroche", .55, { gx: 6, rot: 0, lift: .6 }],
+  // manifeste : nouveau motif et nouvelle couleur (wax bleu et vert)
+  ["#manifeste", .2, { gx: 6, tex: 0, lift: .6 }],
+  ["#manifeste", .45,{ tex: 1, amp: 1.15, lift: 0 }],
+  ["#manifeste", .75,{ gx: 6, tear: 0, tex: 1 }],
+  // manifeste → anatomie : l'étoffe revient doucement au centre, puis se déchire lentement en trois bandes
+  ["#manifeste", 1,  { gx: 0, amp: 1, tex: 1.6 }],
+  ["#anatomie", .02, { tear: 0, tex: 2 }],
+  ["#anatomie", .22, { tear: 1 }],
   ["#anatomie", 1,   { tear: 1 }],
-  ["#galerie", 0,    { tex: 3 }],
-  ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 4 + i }], ["#galerie", c + .03, { tex: 4 + i }]]),
-  ["#galerie", 1,    { tex: 8, tear: 1 }],
-  ["#acid-arab", .03,{ tear: 1, tex: 8, gx: 0, beat: 0 }],
-  ["#acid-arab", .18,{ tear: 0, tex: 9 }],
-  ["#acid-arab", .26,{ gx: -5.2, beat: .4 }],
+  ["#galerie", 0,    { tex: 2 }],
+  ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
+  ["#galerie", 1,    { tex: 7, tear: 1 }],
+  ["#acid-arab", .03,{ tear: 1, tex: 7, gx: 0, beat: 0 }],
+  ["#acid-arab", .2, { tear: 0, tex: 8 }],
+  ["#acid-arab", .28,{ gx: -5.2, beat: .4 }],
   ["#acid-arab", .4, { beat: 1 }],
-  ["#acid-arab", 1,  { beat: 1, gx: -5.2 }],
-  ["#billets", 0,    { beat: .2, tex: 9 }],
-  ["#billets", 1,    { gx: -5.6, tex: 10, beat: 0 }]
+  ["#acid-arab", .9, { beat: 1, gx: -5.2, tex: 8 }],
+  // infos pratiques : retour au safran du début
+  ["#billets", 0,    { gx: -5.6, tex: 9, beat: 0 }]
 ];
 // vitesses d'amorti : la couleur et le déplacement latéral glissent plus lentement
-const RATE = { tex: 2.6, gx: 2.2, lift: 2.5, wrap: 3.5, tear: 3 };
+const FAST = /[?&]fast/.test(location.search) ? 10 : 1;   // pour les captures de test uniquement
+const RATE = { tex: 1.8, gx: 1.1, lift: 1.3, rot: 1.1, tear: 1.3, hero: 2.2, dark: 2, amp: 2, beat: 4 };
 let K = [];
 function buildKeys() {
   const vh = innerHeight;
@@ -79,7 +80,7 @@ Object.assign(G, target(scrollY));
 gsap.ticker.add((time, dtms) => {
   const dt = Math.min(dtms / 1000, .05), y = lenis ? lenis.animatedScroll : scrollY;
   const T = target(y), k = reduce ? 1 : 1 - Math.exp(-dt * 5);
-  for (const p in DEF) G[p] += (T[p] - G[p]) * (reduce ? 1 : 1 - Math.exp(-dt * (RATE[p] || 5)));
+  for (const p in DEF) G[p] += (T[p] - G[p]) * (reduce ? 1 : 1 - Math.exp(-dt * (RATE[p] || 3) * FAST));
   G.scroll = y;
   const v = lenis ? Math.abs(lenis.velocity) : 0;
   G.speed += (Math.min(v / 40, 2.5) - G.speed) * .08;
@@ -99,7 +100,7 @@ document.querySelectorAll("[data-n]").forEach((sec) => {
 ScrollTrigger.create({ start: 0, end: "max", onUpdate(self) { pct.textContent = Math.round(self.progress * 100) + "%"; } });
 ScrollTrigger.create({ trigger: "#acid-arab", start: "top 40%", end: "bottom 60%", onToggle(self) { document.body.classList.toggle("is-night", self.isActive); } });
 
-const tl = (sel, extra = {}) => gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: sel, start: "top top", end: "bottom bottom", scrub: reduce ? true : 1, ...extra } });
+const tl = (sel, extra = {}) => gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: sel, start: "top top", end: "bottom bottom", scrub: reduce ? true : 1.8, ...extra } });
 const show = (t, el, at, dur = .06, y = 40) => t.fromTo(el, { opacity: 0, y }, { opacity: 1, y: 0, duration: dur, ease: "power2.out" }, at);
 const hide = (t, el, at, dur = .06) => t.to(el, { opacity: 0, y: -40, duration: dur, ease: "power2.in" }, at);
 
@@ -138,7 +139,7 @@ const t3 = tl("#anatomie", { onUpdate(self) {
   setStep(s); photo.classList.toggle("is-open", p > .27);
 } });
 show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .08, ease: "power2.out" }, .13)
+t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .17)
   .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .06 }, .25)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
