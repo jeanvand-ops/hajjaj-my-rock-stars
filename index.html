@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v4">
-  <link rel="stylesheet" href="css/style.css?v=v4">
+  <link rel="stylesheet" href="css/lenis.css?v=v5">
+  <link rel="stylesheet" href="css/style.css?v=v5">
 </head>
 <body>
 
@@ -45,40 +45,39 @@
     <svg width="0" height="0" style="position:absolute">
       <defs>
         <symbol id="can" viewBox="0 0 60 110">
-          <rect x="4" y="10" width="52" height="92" rx="6" fill="var(--can-body, #8a8a8a)"/>
-          <rect x="4" y="34" width="52" height="40" fill="var(--can-band, #6b6b6b)"/>
-          <ellipse cx="30" cy="10" rx="26" ry="7" fill="var(--can-top, #b5b5b5)"/>
-          <ellipse cx="30" cy="10" rx="18" ry="4" fill="var(--can-hole, #777)"/>
-          <rect x="24" y="5" width="12" height="5" rx="2" fill="var(--can-top, #b5b5b5)"/>
-          <rect x="10" y="14" width="5" height="84" rx="2" fill="#fff" opacity=".18"/>
+          <path d="M6 14 Q6 8 30 8 Q54 8 54 14 L54 98 Q54 105 30 105 Q6 105 6 98 Z" fill="var(--can-body, #8a8a8a)" stroke="#111" stroke-width="2.5"/>
+          <path d="M6 36 Q30 41 54 36 L54 72 Q30 77 6 72 Z" fill="var(--can-band, #6b6b6b)" stroke="#111" stroke-width="2"/>
+          <ellipse cx="30" cy="11" rx="22" ry="5.5" fill="var(--can-top, #c9c9c9)" stroke="#111" stroke-width="2.5"/>
+          <ellipse cx="30" cy="11.5" rx="14" ry="3" fill="var(--can-hole, #8f8f8f)"/>
+          <rect x="25" y="6" width="10" height="6" rx="3" fill="var(--can-top, #c9c9c9)" stroke="#111" stroke-width="1.5"/>
+          <rect x="12" y="18" width="5" height="78" rx="2.5" fill="#fff" opacity=".45"/>
+          <rect x="44" y="18" width="5" height="78" rx="2.5" fill="#000" opacity=".14"/>
         </symbol>
       </defs>
     </svg>
 
-    <!-- ====== PROLOGUE 3D : la canette écrasée se reforme, puis devient le cadre ====== -->
-    <section class="scene s0" id="intro" data-scene="1">
+    <!-- ====== PROLOGUE : une canette écrasée, sur un papier photocopié ====== -->
+    <section class="scene s0 copy" id="intro" data-scene="1">
       <div class="s0__pin">
-        <img class="s0__portrait" src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440 : la chanteuse pose devant un tissu à motifs, dans un cadre de canettes vertes.">
-        <canvas id="can3d" aria-hidden="true"></canvas>
-        <div class="beat b1">
-          <p class="big">Andi walou.</p>
-          <p class="sub">« Je n'ai rien du tout », en arabe maghrébin.</p>
-          <button class="enter" id="enter">Entrer avec le son</button>
-          <p class="s1__hint">ou scrolle en silence</p>
+        <svg class="crushed" viewBox="0 0 220 170" aria-hidden="true">
+          <path d="M18 70 L40 38 L62 52 L78 26 L104 44 L126 22 L150 40 L176 30 L196 58 L184 78 L204 98 L182 120 L192 142 L160 136 L138 152 L112 134 L88 150 L64 132 L38 144 L26 118 L10 104 L28 88 Z" fill="#9a9a9a" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M40 38 L58 92 L38 144 M78 26 L92 84 L88 150 M126 22 L118 90 L138 152 M176 30 L160 88 L182 120 M62 52 L118 90 M150 40 L92 84 M28 88 L160 88" fill="none" stroke="#111" stroke-width="2" opacity=".55"/>
+          <path d="M52 60 L70 66 L64 110 Z M132 50 L146 56 L142 104 Z" fill="#fff" opacity=".5"/>
+          <path d="M96 92 L150 98 L146 124 L104 118 Z" fill="#6e6e6e" stroke="#111" stroke-width="2"/>
+          <ellipse cx="178" cy="62" rx="14" ry="22" transform="rotate(30 178 62)" fill="#c9c9c9" stroke="#111" stroke-width="3"/>
+        </svg>
+        <div class="beat orb b1 is-on">
+          <div class="side l"><p class="kicker">Hassan Hajjaj · My Rock Stars</p><p class="huge">Andi walou.</p></div>
+          <div class="side r"><p class="sub">« Je n'ai rien du tout », en arabe maghrébin.</p>
+            <button class="enter" id="enter">Entrer avec le son</button>
+            <p class="s1__hint">ou scrolle en silence</p></div>
         </div>
-        <!-- le texte tourne autour de la canette, d'un côté et de l'autre, tout au long du prologue -->
-        <div class="beat orb o1"><div class="side l"><p class="kicker">Maroc · 1961</p><p class="huge">Larache</p></div><div class="side r"><p class="sub">Hassan Hajjaj naît dans un port de pêche, face à l'Atlantique.</p></div></div>
-        <div class="beat orb o2"><div class="side l"><p class="huge">Ce qu'on jette.</p></div><div class="side r"><p class="sub">Une canette écrasée. Personne ne la regarde. Lui, si.</p></div></div>
-        <div class="beat orb o3"><div class="side l"><p class="kicker">Le geste</p></div><div class="side r"><p class="mid">Ramasser. Redresser. Faire briller.</p></div></div>
-        <div class="beat orb b0b"><div class="side l"><p class="huge">Andy Wahloo.</p></div><div class="side r"><p class="sub">Ce que les autres jettent, il en fait un cadre pour ses rock stars.</p></div></div>
-        <div class="beat orb o4"><div class="side l"><p class="mid">Canettes de soda, boîtes de conserve, boîtes d'allumettes.</p></div><div class="side r"><p class="sub">Le quotidien du souk devient le cadre de ses photos.</p></div></div>
-        <div class="beat orb o5"><div class="side l"><p class="huge">Pièce</p></div><div class="side r"><p class="huge">par pièce.</p><p class="sub">Le cadre se construit autour de celle qui va poser.</p></div></div>
-        <div class="beat b0c"><p class="kicker">Musée de la musique · 22.09.2026 – 25.04.2027</p><h1 class="s0__title">Hassan Hajjaj <span>My Rock Stars</span></h1><p class="s0__cap">Billie Eilish, 2019/1440 © Hassan Hajjaj</p></div>
+        <div class="beat orb o2"><div class="side l"><p class="huge">Ce qu'on jette.</p></div><div class="side r"><p class="sub">Une canette écrasée, sur un trottoir. Personne ne la regarde. <mark>Lui, si.</mark></p></div></div>
       </div>
     </section>
 
     <!-- ====== SCÈNE 1 : ANDI WALOU, L'EXIL (accroche sensorielle) ====== -->
-    <section class="scene s1" id="exil" data-scene="1">
+    <section class="scene s1 copy" id="exil" data-scene="1">
       <div class="s1__pin">
         <div class="s1__larache"><img src="assets/img/larache.jpg" alt="Carte postale de Larache, au Maroc, vers 1960 : une avenue bordée de palmiers."></div>
         <div class="s1__london" aria-hidden="true"><span class="rain"></span><span class="s1__street">ISLINGTON</span></div>
@@ -116,6 +115,21 @@
           <p class="sub">Son ami Rachid Taha le surnomme ainsi. <em>Andi walou</em> : je n'ai rien du tout.</p>
         </div>
         <div class="beat c6"><p class="mid">Au début des années 1990, un disque de Hassan Hakmoun<br>lui rend la musique gnawa de son enfance.</p></div>
+      </div>
+    </section>
+
+    <!-- ====== LE CADRE : la couleur envahit tout, les canettes encadrent une rock star ====== -->
+    <section class="scene s2b" id="cadre" data-scene="2">
+      <div class="s2b__pin">
+        <div class="s2b__fabric" aria-hidden="true"></div>
+        <div class="s2b__stage">
+          <div class="s2b__frame" id="bigframe">
+            <img class="s2b__portrait" src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440 : la chanteuse pose devant un tissu à motifs, dans un cadre de canettes vertes.">
+          </div>
+        </div>
+        <div class="beat orb o4"><div class="side l"><p class="mid">Canettes de soda, boîtes de conserve, boîtes d'allumettes.</p></div><div class="side r"><p class="sub">Les objets du souk deviennent <mark>les cadres</mark> de ses photos.</p></div></div>
+        <div class="beat orb o5"><div class="side l"><p class="huge">Pièce</p></div><div class="side r"><p class="huge">par pièce.</p><p class="sub">Le cadre se construit autour de celle qui va poser.</p></div></div>
+        <div class="beat b0c"><p class="kicker">Musée de la musique · 22.09.2026 – 25.04.2027</p><h1 class="s0__title">Hassan Hajjaj <span>My Rock Stars</span></h1><p class="s0__cap">Billie Eilish, 2019/1440 © Hassan Hajjaj</p></div>
       </div>
     </section>
 
@@ -209,8 +223,6 @@
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v4"></script>
-  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/can3d.js?v=v4"></script>
+  <script src="js/main.js?v=v5"></script>
 </body>
 </html>

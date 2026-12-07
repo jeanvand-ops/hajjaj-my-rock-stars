@@ -61,25 +61,23 @@ const cans = gsap.utils.toArray(".can");
 const hero = cans[0];
 const cansBox = document.getElementById("cans");
 
-/* ---------- Prologue : textes autour de la canette 3D (la 3D est dans can3d.js) ---------- */
-const s0 = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s0", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
-  onUpdate(self) { setMode(self.progress < .38 ? "pulse" : "full"); } } });
-s0.to(".b1", { opacity: 0, y: -30, duration: .04 }, .05);
 /* texte en orbite : la colonne gauche arrive de la gauche, la droite de la droite */
-function orb(tl, sel, at, hold, fade = .025) {
+function orb(tl, sel, at, hold, fade = .06, out = true) {
   tl.fromTo(sel + " .l", { opacity: 0, x: -70 }, { opacity: 1, x: 0, duration: fade }, at)
-    .fromTo(sel + " .r", { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: fade }, at + fade * .4)
-    .to(sel + " .l", { opacity: 0, x: -40, duration: fade }, at + fade + hold)
+    .fromTo(sel + " .r", { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: fade }, at + fade * .4);
+  if (out) tl.to(sel + " .l", { opacity: 0, x: -40, duration: fade }, at + fade + hold)
     .to(sel + " .r", { opacity: 0, x: 40, duration: fade }, at + fade * 1.4 + hold);
 }
-orb(s0, ".o1", .075, .06);
-orb(s0, ".o2", .19, .06);
-orb(s0, ".o3", .3, .04, .02);
-orb(s0, ".b0b", .42, .08, .03);
-orb(s0, ".o4", .585, .065);
-orb(s0, ".o5", .72, .08);
-s0.to(".s0__pin", { "--vig": 0, duration: .05 }, .845);
-s0.fromTo(".b0c", { opacity: 0 }, { opacity: 1, duration: .04 }, .885).to(".b0c", { opacity: 0, duration: .03 }, .965).to({}, { duration: .01 }, .99);
+
+/* ---------- Prologue : la canette écrasée sur le trottoir ---------- */
+const s0 = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s0", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
+  onUpdate() { setMode("pulse"); } } });
+s0.to(".b1 .l", { opacity: 0, x: -40, duration: .08 }, .14)
+  .to(".b1 .r", { opacity: 0, x: 40, duration: .08 }, .16)
+  .to(".crushed", { rotation: -8, scale: 1.08, duration: .3 }, 0);
+orb(s0, ".o2", .3, .2, .08);
+// on la pousse du pied : elle roule hors champ, vers Londres
+s0.to(".crushed", { x: "65vw", rotation: 300, duration: .28, ease: "power2.in" }, .7);
 
 /* ---------- Scène 1 : Andi walou, l'exil ---------- */
 const s1 = gsap.timeline({
@@ -96,7 +94,7 @@ s1
   // Larache
   .to(".s1__larache", { opacity: 1, duration: .4 }, 1);
 beat(s1, ".b2", 1.2, .8);
-s1.to(".s1__larache img", { filter: "sepia(1) saturate(0) contrast(.8)", scale: .92, duration: 1 }, 1.4)
+s1.to(".s1__larache img", { filter: "saturate(0) contrast(1.35)", scale: .92, duration: 1 }, 1.4)
   .to(".s1__larache", { opacity: 0, duration: .2 }, 2.5)
   // Londres, la canette roule
   .to(".s1__london", { opacity: 1, duration: .15 }, 2.5)
@@ -136,7 +134,7 @@ beat(s2tl, ".c1", .2, .8);
 s2tl.to(hero, { scaleY: 1, scaleX: 1, skewX: 0, rotation: 0, y: -40, duration: .8, ease: "power2.out" }, .6)
   .to(hero, { y: 0, duration: .3 }, 1.4)
   // le sous-sol s'allume : vinyle, premières canettes, premier rouge
-  .to(".s2__vinyl", { opacity: .55, duration: .5 }, 1.5)
+  .to(".s2__vinyl", { opacity: 1, duration: .5 }, 1.5)
   .to(".s2__vinyl", { rotation: 1080, duration: 7.5 }, 1.5)
   .to(hero, { "--can-body": "#e5322d", "--can-band": "#b51f1b", "--can-top": "#d9d9d9", duration: .4 }, 1.7);
 beat(s2tl, ".c2", 1.6, 1);
@@ -167,10 +165,44 @@ cans.forEach((c, i) => s2tl.to(c, { "--can-body": gnawa[i], "--can-band": "#f6ef
 s2tl.to(".s2__vinyl", { opacity: 0, duration: .5 }, 8.6)
   .to(cans, { y: -30, opacity: 0, stagger: .05, duration: .4 }, 9.2);
 
+/* ---------- Le cadre : la couleur envahit tout, les canettes encadrent une rock star ---------- */
+const bigframe = document.getElementById("bigframe");
+const FX = 8, FY = 6;                                   // cases du cadre (coins compris)
+const fslots = [];
+for (let i = 0; i < FX; i++) fslots.push([i / (FX - 1), 0]);
+for (let j = 1; j < FY; j++) fslots.push([1, j / (FY - 1)]);
+for (let i = FX - 2; i >= 0; i--) fslots.push([i / (FX - 1), 1]);
+for (let j = FY - 2; j >= 1; j--) fslots.push([0, j / (FY - 1)]);
+const popCols = ["#1fa64a", "#ffd22e", "#1d4fd8", "#e5322d", "#f06ba8", "#8e5bd8", "#f6efe3"];
+const bigCans = fslots.map(([u, v], i) => {
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  c.setAttribute("viewBox", "0 0 60 110"); c.setAttribute("class", "can");
+  c.innerHTML = '<use href="#can"/>';
+  c.style.setProperty("--can-body", popCols[i % popCols.length]);
+  c.style.setProperty("--can-band", i % 2 ? "#f6efe3" : "#111");
+  c.style.left = `calc(${u * 100}% - ${u * 10.4}%)`;
+  c.style.top = `calc(${v * 100}% - ${v * 15.6}%)`;
+  bigframe.appendChild(c); return c;
+});
+const s2b = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s2b", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
+  onUpdate() { setMode("full"); } } });
+s2b.to(".s2b__fabric", { clipPath: "circle(150% at 50% 55%)", duration: .14, ease: "power2.in" }, .02)
+  .fromTo(".s2b__portrait", { opacity: 0, scale: .6, rotation: -6 }, { opacity: 1, scale: 1, rotation: 0, duration: .08, ease: "back.out(1.7)" }, .12);
+bigCans.forEach((c, i) => {
+  const a = (i / bigCans.length) * Math.PI * 2;
+  s2b.fromTo(c, { opacity: 0, x: Math.cos(a) * 900, y: Math.sin(a) * 700, rotation: (i % 2 ? 1 : -1) * 220 },
+    { opacity: 1, x: 0, y: 0, rotation: 0, duration: .1, ease: "back.out(1.4)" }, .2 + (i / bigCans.length) * .42);
+});
+orb(s2b, ".o4", .2, .13);
+orb(s2b, ".o5", .45, .14);
+s2b.fromTo(".b0c", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .07 }, .78)
+  .to(".s2b__frame", { scale: .92, y: "-4vh", duration: .07 }, .78)
+  .to({}, { duration: .1 }, .9);
+
 /* Bouton d'entrée : lance le son et avance d'un écran */
 document.getElementById("enter").addEventListener("click", () => {
   if (btn.getAttribute("aria-pressed") !== "true") btn.click();
-  const y = window.innerHeight * 2.6;
+  const y = document.getElementById("exil").offsetTop;
   if (lenis) lenis.scrollTo(y, { duration: 3.2 });
   else window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
 });
@@ -343,8 +375,8 @@ function syncMusic() {
   if (want) { yt.setVolume(0); yt.playVideo(); fadeTo(85); }
   else fadeTo(0, () => yt.pauseVideo());
 }
-ScrollTrigger.create({ trigger: ".s0", start: "top top", end: "bottom bottom",
-  onUpdate(self) { const z = self.progress >= .86; if (z !== zoneFrame) { zoneFrame = z; syncMusic(); } },
+ScrollTrigger.create({ trigger: ".s2b", start: "top top", end: "bottom bottom",
+  onUpdate(self) { const z = self.progress >= .1; if (z !== zoneFrame) { zoneFrame = z; syncMusic(); } },
   onLeave() { zoneFrame = false; syncMusic(); } });
 ScrollTrigger.create({ trigger: ".s4", start: "top 60%", end: "bottom 40%",
   onToggle(self) { zoneS4 = self.isActive; syncMusic(); } });
