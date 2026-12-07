@@ -95,6 +95,30 @@ a { color: inherit; }
 .s2__name .over { font-size: .62em; left: 8%; bottom: 80%; }
 
 /* ---------- Scène 3 : anatomie ---------- */
+/* ---------- Scène 3a : la galerie (pile → éventail → cascade → plein cadre) ---------- */
+.s2c { height: 800vh; position: relative; }
+.gal__pin { position: sticky; top: 0; height: 100vh; overflow: hidden; perspective: 1400px; }
+.gal__head { position: absolute; left: 50%; top: calc(var(--deck-h) + 6vh); transform: translateX(-50%); width: min(92vw, 1100px); text-align: center; z-index: 3; }
+.gal__title { font-size: clamp(2.6rem, 6.4vw, 6.2rem); font-weight: 800; letter-spacing: -.055em; line-height: .92; }
+.gal__sub { margin-top: 1rem; font-size: clamp(1rem, 1.3vw, 1.2rem); color: #cfcfc8; }
+.gal__sub em { font-family: var(--hand); color: var(--lime); font-style: normal; font-size: 1.6em; }
+.gal__cap { position: absolute; left: 6vw; top: 50%; transform: translateY(-50%); z-index: 3; opacity: 0; max-width: 34vw; }
+.gal__name { font-size: clamp(2.4rem, 5vw, 5rem); font-weight: 800; letter-spacing: -.05em; line-height: .95; }
+.gal__year { margin-top: .4rem; }
+.gal__stage { list-style: none; position: absolute; inset: 0; transform-style: preserve-3d; }
+.gal__card { position: absolute; left: 50%; top: 50%; width: var(--cw, 220px); aspect-ratio: 1017 / 1400; margin-left: calc(var(--cw, 220px) / -2); margin-top: calc(var(--cw, 220px) * -.688);
+  border-radius: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); transform-origin: 50% 50%; opacity: 0; }
+.gal__card.is-lift { z-index: 40 !important; }
+.gal__card img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.gal__tag { position: absolute; top: -12px; right: -14px; background: var(--c); color: #fff; font-weight: 700; font-size: .78rem; padding: .28em .7em; border-radius: 99px; white-space: nowrap; transform: rotate(6deg) scale(0); box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+.gal__card:nth-child(even) .gal__tag { right: auto; left: -14px; top: auto; bottom: 14%; transform: rotate(-7deg) scale(0); }
+.gal__enter { position: absolute; left: 50%; bottom: 7vh; margin-left: 31vh; transform: rotate(-3deg); z-index: 4; opacity: 0; font-size: clamp(2rem, 3.4vw, 3.2rem); text-shadow: 0 2px 18px rgba(0,0,0,.8); white-space: nowrap; }
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .gal__cap { left: 6vw; top: auto; bottom: 8vh; transform: none; max-width: 88vw; }
+  .gal__tag { font-size: .68rem; }
+  .gal__enter { margin-left: 0; transform: translateX(-50%) rotate(-3deg); bottom: 4vh; }
+}
+
 .s3 { height: 500vh; background: var(--ink); }
 .s3__pin { position: sticky; top: var(--deck-h); height: calc(100vh - var(--deck-h)); display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw; padding: 0 6vw; }
 .s3__stage { position: relative; height: 76vh; aspect-ratio: 1308 / 1800; justify-self: center; z-index: 1; transform: rotate(-2deg); box-shadow: 0 40px 80px rgba(0,0,0,.7); }

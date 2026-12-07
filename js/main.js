@@ -130,6 +130,76 @@ s2b.fromTo(".footnote", { opacity: 0, rotation: 0 }, { opacity: 1, rotation: -4,
   .fromTo(".poster__end", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .06 }, .84)
   .to({}, { duration: .06 }, .94);
 
+
+/* ---------- Scène 3a : la galerie, ses rock stars ----------
+   Une carte monte, la pile s'ouvre en éventail, passe en cascade (on feuillette
+   les portraits un par un), puis Keziah Jones remplit l'écran : on entre dans le cadre. */
+const gcards = gsap.utils.toArray(".gal__card");
+const GN = gcards.length, KEY = GN - 1;
+const gal = { vw: innerWidth, vh: innerHeight, cw: 220, mob: false };
+function galMeasure() {
+  gal.vw = innerWidth; gal.vh = innerHeight;
+  gal.mob = gal.vw < 860 || gal.vw / gal.vh < .8;
+  gal.cw = gal.mob ? gal.vw * .36 : Math.min(gal.vw * .17, gal.vh * .3);
+  document.querySelector(".s2c").style.setProperty("--cw", gal.cw + "px");
+}
+galMeasure();
+const tilt = [-4, 3, -2, 5, -6, 2];
+const pose = {
+  stack: (i) => ({ x: 0, y: gal.vh * .1, rotation: tilt[i % 6], rotationY: 0, scale: .95 }),
+  arc: (i) => { const t = (i - (GN - 1) / 2) / ((GN - 1) / 2), sp = gal.mob ? gal.vw * .3 : Math.min(gal.vw * .36, gal.cw * 2.6);
+    return { x: t * sp, y: gal.vh * (gal.mob ? .12 : .16) + t * t * gal.vh * .05, rotation: t * 10, rotationY: -t * 18, scale: 1 }; },
+  cascade: (i) => gal.mob
+    ? { x: -gal.vw * .2 + i * gal.vw * .08, y: -gal.vh * .14 + i * gal.vh * .035, rotation: -5 + i * 1.5, rotationY: -10, scale: .9 }
+    : { x: gal.vw * .1 + i * gal.vw * .052, y: -gal.vh * .17 + i * gal.vh * .062, rotation: -6 + i * 1.6, rotationY: -14, scale: .92 },
+  lift: (i) => { const c = pose.cascade(i); return { ...c, x: c.x - gal.vw * .035, y: c.y - gal.vh * .07, rotation: 0, rotationY: 0, scale: c.scale * 1.12 }; },
+  // plein cadre sans recadrer l'œuvre : on la montre entière, légèrement inclinée comme à la scène suivante
+  full: () => ({ x: 0, y: gal.vh * .03, rotation: -2, rotationY: 0, scale: Math.min(gal.vh * .82 / (gal.cw * 1.3766), gal.vw * .8 / gal.cw) })
+};
+const P = (name, i, key) => () => pose[name](i)[key];
+const to = (tl, el, i, name, at, dur, ease = "power2.inOut", extra = {}) => tl.to(el, {
+  x: P(name, i, "x"), y: P(name, i, "y"), rotation: P(name, i, "rotation"), rotationY: P(name, i, "rotationY"), scale: P(name, i, "scale"),
+  duration: dur, ease, ...extra }, at);
+
+const capN = document.querySelector(".gal__n"), capName = document.querySelector(".gal__name"), capYear = document.querySelector(".gal__year");
+let capK = -1;
+const s2c = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: {
+  trigger: ".s2c", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1, invalidateOnRefresh: true,
+  onRefreshInit: galMeasure,
+  onUpdate(self) {
+    const t = self.progress * s2c.duration(), k = Math.max(0, Math.min(GN - 1, Math.floor((t - 4.7) / .62)));
+    if (k !== capK) { capK = k; const c = gcards[k]; capN.textContent = String(k + 1).padStart(2, "0"); capName.innerHTML = c.dataset.name; capYear.textContent = c.dataset.year; }
+    gcards.forEach((c, i) => c.classList.toggle("is-lift", t > 4.7 && t < 8.5 && i === k));
+  } } });
+
+gcards.forEach((c, i) => gsap.set(c, { ...pose.stack(i), zIndex: i }));
+// 1. une carte monte (Keziah, posée sur la pile), les autres apparaissent dessous
+s2c.fromTo(gcards[KEY], { opacity: 0, y: () => gal.vh * .75, rotation: -22, scale: .7 },
+  { opacity: 1, y: () => pose.stack(KEY).y, rotation: tilt[KEY], scale: .95, duration: 1, ease: "power3.out" }, 0)
+  .fromTo(".gal__head", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .6 }, .1)
+  .fromTo(".gal__title .scribble path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .5, ease: "power1.inOut" }, 1);
+gcards.slice(0, KEY).forEach((c) => s2c.fromTo(c, { opacity: 0 }, { opacity: 1, duration: .2 }, 1.1));
+// 2. éventail
+gcards.forEach((c, i) => to(s2c, c, i, "arc", 1.5 + Math.abs(i - KEY / 2) * .08, 1.3, "power3.inOut"));
+s2c.to(".gal__tag", { scale: 1, duration: .35, ease: "back.out(3)", stagger: .08 }, 2.7);
+// 3. cascade, le titre s'efface, la légende arrive
+s2c.to(".gal__tag", { scale: 0, duration: .25, stagger: .03 }, 3.6)
+  .to(".gal__head", { opacity: 0, y: -50, duration: .5 }, 3.6)
+  .to(".gal__cap", { opacity: 1, duration: .4 }, 4.3);
+gcards.forEach((c, i) => to(s2c, c, i, "cascade", 3.7 + i * .06, 1, "power3.inOut"));
+// 4. on feuillette : chaque portrait se soulève à son tour
+gcards.forEach((c, i) => {
+  const at = 4.7 + i * .62;
+  to(s2c, c, i, "lift", at, .25, "power2.out");
+  if (i !== KEY) to(s2c, c, i, "cascade", at + .38, .24, "power2.in");
+});
+// 5. Keziah remplit l'écran, les autres s'envolent
+s2c.to(".gal__cap", { opacity: 0, x: -40, duration: .3 }, 8.5);
+gcards.slice(0, KEY).forEach((c, i) => s2c.to(c, { x: () => -gal.vw * .7, y: () => gal.vh * (-.4 + i * .1), rotation: -30, opacity: 0, duration: .7, ease: "power2.in" }, 8.4 + i * .04));
+to(s2c, gcards[KEY], KEY, "full", 8.7, 1.1, "power3.inOut", { borderRadius: 4 });
+s2c.to(".gal__enter", { opacity: 1, duration: .3 }, 9.6)
+  .to({}, { duration: .5 }, 9.9);
+
 /* Bouton d'entrée : lance le son et avance d'un écran */
 document.getElementById("enter").addEventListener("click", () => {
   if (btn.getAttribute("aria-pressed") !== "true") btn.click();

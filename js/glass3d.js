@@ -190,6 +190,9 @@ for (const k of Object.keys(P)) {
 // position globale du récit, de 0 (prologue) à 4 (fin de la recette)
 const story = () => (zone.s2b || P.s2b > 0 ? 3 + P.s2b : zone.s2 || P.s2 > 0 ? 2 + P.s2 : zone.s1 || P.s1 > 0 ? 1 + P.s1 : P.s0);
 let T = 0;
+// sortie : quand la galerie monte, le bidon s'envole et s'efface
+let leave = 0;
+ScrollTrigger.create({ trigger: ".s2c", start: "top bottom", end: "top 25%", onUpdate(self) { leave = self.progress; } });
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => x * x * (3 - 2 * x);
@@ -221,8 +224,8 @@ renderer.setAnimationLoop(() => {
   const target = story();
   T = reduce ? target : T + (target - T) * (1 - Math.exp(-dt * 6));
   // le verre ne vit que pendant le prologue, l'exil, le manifeste et la recette
-  const on = T < 3.995 || zone.s2b;
-  canvas.style.opacity = on ? 1 : 0;
+  const on = (T < 3.995 || zone.s2b || leave > 0) && leave < 0.999;
+  canvas.style.opacity = on ? 1 - leave : 0;
   if (!on) return;
 
   /* --- chapitres --- */
@@ -240,7 +243,7 @@ renderer.setAnimationLoop(() => {
   const sway = Math.sin(t * 0.6) * 0.04;
   glass.rotation.set(0.3 + fall * 0.1 + seg(s3, .04, .2) * 0.22 - seg(s3, .8, .9) * 0.2, idle + T * 1.4, -0.22 + sway + fall * 1.35);
   const intro = 1 - clamp(T * 2.2);                                // sous le titre de l'affiche
-  glass.position.set(fall * 0.9, 0.05 + Math.sin(t * 0.9) * 0.04 - fall * 0.6 - intro * 0.55 - seg(s3, .02, .1) * 0.42 + seg(s3, .8, .9) * 0.38, 0);
+  glass.position.set(fall * 0.9, 0.05 + Math.sin(t * 0.9) * 0.04 - fall * 0.6 - intro * 0.55 - seg(s3, .02, .1) * 0.42 + seg(s3, .8, .9) * 0.38 + ease(leave) * 4, 0);
   const scl = (camera.aspect < 0.8 ? 0.95 : 1) * (1 + 0.08 * Math.sin(Math.min(T, 1) * Math.PI)) * (1 - seg(s3, .8, .9) * 0.14);
   glass.scale.setScalar(scl);
 
