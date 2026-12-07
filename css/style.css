@@ -202,3 +202,8 @@ body.is-dark .meter { color: var(--cream); }
   .nowplaying { width: 200px; right: .6rem; bottom: .6rem; } .nowplaying iframe { height: 112px; }
 }
 @media (prefers-reduced-motion: reduce) { .hot::after, .hdr__sound i { animation: none !important; } }
+
+/* Repli sans WebGL : image fixe du tissu et du mot */
+body.no-gl .dusk { background: #120a06 url("../assets/fallback-hero.jpg") center / cover no-repeat; }
+body.no-gl .hero__sub { text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+@media (max-width: 860px), (max-aspect-ratio: 4/5) { body.no-gl .dusk { background-image: url("../assets/fallback-hero-m.jpg"); } }
