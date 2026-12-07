@@ -126,6 +126,15 @@ export function gnawa() {
   g.globalAlpha = 1; weave(g, .05); return cv;
 }
 
+/* Carte de normales de la trame : fils fins en chaîne et en trame, pour que la lumière accroche le tissu */
+export function threads() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "rgb(128,128,255)"; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 4) { g.fillStyle = "rgb(128,168,240)"; g.fillRect(0, y, 256, 1); g.fillStyle = "rgb(128,92,240)"; g.fillRect(0, y + 2, 256, 1); }
+  for (let x = 0; x < 256; x += 8) { g.fillStyle = "rgba(170,128,240,.55)"; g.fillRect(x, 0, 1, 256); g.fillStyle = "rgba(88,128,240,.55)"; g.fillRect(x + 3, 0, 1, 256); }
+  return c;
+}
+
 /* La garde-robe du site */
 export const FABRICS = {
   safran:   () => zellige("#f08a1c", "#ffd27a", "#c2272d", "#5a1f0c"),

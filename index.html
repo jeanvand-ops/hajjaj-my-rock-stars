@@ -7,11 +7,12 @@
   <meta name="description" content="Hassan Hajjaj, My Rock Stars : un grand salon marocain pop, près de 40 photographies et une création sonore d'Acid Arab au Musée de la musique, du 22 septembre 2026 au 25 avril 2027. Projet étudiant LISAA, usage pédagogique.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v12">
-  <link rel="stylesheet" href="css/style.css?v=v12">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lenis.css?v=v13">
+  <link rel="stylesheet" href="css/style.css?v=v13">
 </head>
 <body>
+  <div class="dusk" aria-hidden="true"></div>
   <canvas id="cloth" aria-hidden="true"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
@@ -36,12 +37,17 @@
     <section class="scene s1" id="accroche" data-n="1">
       <div class="pin">
         <div class="hero">
-          <p class="label">Musée de la musique · Philharmonie de Paris</p>
-          <h1><span class="line">hassan hajjaj.</span><span class="line serif">my rock stars</span></h1>
-          <p class="hero__dates">22.09.2026 <i></i> 25.04.2027</p>
-          <div class="hero__actions">
-            <button class="btn btn--ink" id="enter">Entrer avec le son</button>
-            <a class="btn" href="#billets">Réserver</a>
+          <p class="label hero__tl">Musée de la musique<br>Philharmonie de Paris</p>
+          <p class="label hero__tr">Exposition<br>photographie · mode · musique</p>
+          <h1 class="sr">Hassan Hajjaj : My Rock Stars</h1>
+          <p class="hero__sub serif" aria-hidden="true">my rock stars</p>
+          <div class="hero__foot">
+            <p class="hero__dates">22.09.2026 <i></i> 25.04.2027</p>
+            <div class="hero__actions">
+              <button class="btn btn--cream" id="enter">Entrer avec le son</button>
+              <a class="btn btn--line" href="#billets">Réserver</a>
+            </div>
+            <p class="label hero__scroll">Faites défiler</p>
           </div>
         </div>
         <div class="say s1a"><p class="label">01 — étoffe</p><p class="big">Un grand salon marocain <em>pop</em>.</p></div>
@@ -173,8 +179,8 @@
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v12"></script>
+  <script src="js/main.js?v=v13"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/fabric.js?v=v12"></script>
+  <script type="module" src="js/fabric.js?v=v13"></script>
 </body>
 </html>

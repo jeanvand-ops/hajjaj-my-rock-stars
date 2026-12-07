@@ -19,30 +19,33 @@ const goto = (y, d) => lenis ? lenis.scrollTo(y, { duration: d || 2 }) : window.
 /* ---------- L'état du tissu, calculé au scroll ---------- */
 // seq : la suite des étoffes portées par le tissu principal
 const SEQ = ["safran", "monogram", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "safran"];
-const DEF = { gx: 4.2, gy: 0, spread: 1, amp: 1, pinch: .35, deploy: 0, wave: 0, tex: 0, away: 0, gnawa: 0, beat: 0 };
+const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, dark: 1, deploy: 0, wave: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
+const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
-  ["#accroche", 0,   { gx: 4.2 }],
-  ["#accroche", .3,  { gx: 4.4, spread: 1 }],
-  ["#accroche", .55, { gx: 4.6, spread: .85 }],
-  ["#manifeste", .2, { gx: 4.6, tex: 0, pinch: .35 }],
-  ["#manifeste", .5, { tex: 1, pinch: .6, amp: 1.15 }],
-  ["#manifeste", .85,{ gx: 4.6, spread: .8 }],
-  ["#manifeste", 1,  { gx: 0, spread: .7, amp: 1 }],
-  ["#anatomie", .02, { deploy: 0, tex: 1, away: 0, wave: 0 }],
-  ["#anatomie", .16, { deploy: 1, tex: 2, away: 1, wave: .55 }],
+  // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit, puis la lumière monte
+  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, dark: 1 }],
+  ["#accroche", .08, { hero: 1, dark: 1 }],
+  ["#accroche", .3,  { gx: 5.2, hero: 0, dark: 0, lift: .6 }],
+  ["#accroche", .55, { gx: 5.4 }],
+  ["#manifeste", .2, { gx: 5.4, tex: 0, lift: .6 }],
+  ["#manifeste", .5, { tex: 1, amp: 1.15, lift: 0 }],
+  ["#manifeste", .85,{ gx: 5.4 }],
+  ["#manifeste", 1,  { gx: 0, amp: 1 }],
+  ["#anatomie", .02, { deploy: 0, tex: 1, wave: 0 }],
+  ["#anatomie", .16, { deploy: 1, tex: 2, wave: .55 }],
   ["#anatomie", 1,   { wave: .55 }],
   ["#galerie", 0,    { tex: 2 }],
   ...W.flatMap((c, i) => [["#galerie", c - .065, { tex: 3 + i }], ["#galerie", c + .065, { tex: 3 + i }]]),
-  ["#galerie", 1,    { tex: 7, deploy: 1, away: 1 }],
-  ["#acid-arab", .03,{ deploy: 1, tex: 7, away: 1, gx: 0, gnawa: 0, beat: 0 }],
+  ["#galerie", 1,    { tex: 7, deploy: 1 }],
+  ["#acid-arab", .03,{ deploy: 1, tex: 7, gx: 0, beat: 0 }],
   ["#acid-arab", .18,{ deploy: 0, tex: 8, wave: 0 }],
-  ["#acid-arab", .26,{ away: 0, gx: -4.4, gnawa: 1, spread: 1.05, beat: .4 }],
+  ["#acid-arab", .26,{ gx: -5.2, beat: .4 }],
   ["#acid-arab", .4, { beat: 1 }],
-  ["#acid-arab", 1,  { beat: 1, gx: -4.4 }],
-  ["#billets", 0,    { beat: .2, tex: 8, gnawa: 1 }],
-  ["#billets", 1,    { gx: -5.2, spread: .85, tex: 9, gnawa: 0, beat: 0 }]
+  ["#acid-arab", 1,  { beat: 1, gx: -5.2 }],
+  ["#billets", 0,    { beat: .2, tex: 8 }],
+  ["#billets", 1,    { gx: -5.6, tex: 9, beat: 0 }]
 ];
 let K = [];
 function buildKeys() {
@@ -77,6 +80,8 @@ gsap.ticker.add((time, dtms) => {
   const v = lenis ? Math.abs(lenis.velocity) : 0;
   G.speed += (Math.min(v / 40, 2.5) - G.speed) * .08;
   // la création d'Acid Arab bat à environ 120 BPM : le tissu respire avec elle
+  dusk.style.opacity = G.dark.toFixed(3);
+  document.body.classList.toggle("is-dark", G.dark > .5);
   if (G.beat > .01) G.beatPulse = Math.pow(1 - ((time * 2) % 1), 3);
 });
 
@@ -98,7 +103,7 @@ const hide = (t, el, at, dur = .06) => t.to(el, { opacity: 0, y: -40, duration: 
 gsap.from(".hero > *", { opacity: 0, y: 50, duration: 1.4, stagger: .12, ease: "power3.out", delay: .5 });
 gsap.from(".hdr, .meter", { opacity: 0, duration: 1.2, delay: 1.2 });
 const t1 = tl("#accroche");
-t1.to(".hero", { opacity: 0, y: -80, duration: .14 }, .06);
+t1.to(".hero", { opacity: 0, y: -60, duration: .12 }, .04);
 show(t1, ".s1a", .24); hide(t1, ".s1a", .42);
 show(t1, ".s1b", .48); hide(t1, ".s1b", .66);
 show(t1, ".s1c", .72); hide(t1, ".s1c", .92);
