@@ -6,8 +6,8 @@ Projet étudiant, workshop LISAA, décembre 2026. **Usage strictement pédagogiq
 Concept « Le sound system » : la page est une mixtape. Chaque scène est une piste de la tracklist fixe en haut,
 le scroll fait office de tête de lecture et sa vitesse fait monter le tempo (BPM) des animations et du son.
 
-## Direction artistique : Studio pop
-Le début (l'exil) est une photocopie grise tramée. Puis la couleur envahit tout : aplats saturés, tissus à motifs, objets découpés à plat avec une ombre dure, comme dans les studios de Hassan Hajjaj. La canette, dessinée en SVG, est le fil rouge : écrasée sur le trottoir, ramassée, colorée, multipliée, puis elle forme le cadre d'un portrait (scène « Le cadre »).
+## Direction artistique : poster noir + verre à thé
+Fond noir, gros titres blancs (Inter Tight), annotations au feutre vert fluo (Reenie Beanie) et mots barrés. Le fil rouge est un verre à thé marocain en 3D (`js/glass3d.js`, Three.js r170) : vide pendant l'exil, il tombe au moment du racisme, se couvre de stickers pendant le manifeste, puis se remplit de thé à la menthe versé de haut (scène « La recette »).
 
 ## Scènes (V1, d'après le storyboard)
 Fil rouge : *andi walou*, « je n'ai rien du tout ». Une canette jetée grandit au fil du scroll jusqu'à devenir le cadre de ses portraits.
