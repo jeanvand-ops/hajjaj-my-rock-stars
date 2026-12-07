@@ -64,6 +64,17 @@ a { color: inherit; }
 .enter:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 .s1__hint { margin-top: 1rem; font-size: .85rem; opacity: .6; animation: pulse var(--bpm-ms) ease-in-out infinite alternate; }
 
+/* ---------- Prologue 3D ---------- */
+.s0 { height: 700vh; background: radial-gradient(circle at 50% 45%, #1a1a1f 0%, #000 70%); }
+.s0__pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+#can3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.s0__portrait { position: absolute; left: 50%; top: 50%; height: min(50vh, 90vw); width: auto; transform: translate(-50%, -50%); opacity: 0; z-index: 1; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+.s0 .b1 { justify-content: flex-end; padding-bottom: 12vh; }
+.s0__title { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 5vw, 4rem); text-transform: uppercase; line-height: 1; }
+.s0__title span { color: var(--green); }
+.b0c { justify-content: flex-end; padding-bottom: 3vh; }
+.b0b { justify-content: flex-end; padding-bottom: 8vh; }
+
 /* ---------- Scène 1 : l'exil ---------- */
 .s1 { height: 900vh; background: #000; }
 .s1__pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }

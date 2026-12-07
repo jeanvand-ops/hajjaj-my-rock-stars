@@ -6,6 +6,9 @@ Projet étudiant, workshop LISAA, décembre 2026. **Usage strictement pédagogiq
 Concept « Le sound system » : la page est une mixtape. Chaque scène est une piste de la tracklist fixe en haut,
 le scroll fait office de tête de lecture et sa vitesse fait monter le tempo (BPM) des animations et du son.
 
+## Prologue 3D
+Une canette écrasée (« andi walou ») se reforme au scroll en canette 3D couverte de stickers, puis d'autres canettes viennent former le cadre d'un portrait (Billie Eilish). Three.js r170 (MIT), dans `js/can3d.js`.
+
 ## Scènes (V1, d'après le storyboard)
 Fil rouge : *andi walou*, « je n'ai rien du tout ». Une canette jetée grandit au fil du scroll jusqu'à devenir le cadre de ses portraits.
 1. Andi walou, l'exil : Larache, Londres en noir et blanc, le racisme des années 1970, la canette écrasée.

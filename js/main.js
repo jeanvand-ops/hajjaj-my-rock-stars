@@ -53,6 +53,13 @@ const cans = gsap.utils.toArray(".can");
 const hero = cans[0];
 const cansBox = document.getElementById("cans");
 
+/* ---------- Prologue : textes autour de la canette 3D (la 3D est dans can3d.js) ---------- */
+const s0 = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".s0", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
+  onUpdate(self) { setMode(self.progress < .3 ? "pulse" : "full"); } } });
+s0.to(".b1", { opacity: 0, y: -30, duration: .04 }, .05);
+beat(s0, ".b0b", .36, .1, .04);
+s0.fromTo(".b0c", { opacity: 0 }, { opacity: 1, duration: .05 }, .84).to(".b0c", { opacity: 0, duration: .04 }, .95).to({}, { duration: .01 }, .99);
+
 /* ---------- Scène 1 : Andi walou, l'exil ---------- */
 const s1 = gsap.timeline({
   defaults: { ease: "none" },
@@ -64,7 +71,7 @@ const s1 = gsap.timeline({
     }
   }
 });
-s1.to(".b1", { opacity: 0, y: -30, duration: .3 }, .6)
+s1
   // Larache
   .to(".s1__larache", { opacity: 1, duration: .4 }, 1);
 beat(s1, ".b2", 1.2, .8);
@@ -142,7 +149,7 @@ s2tl.to(".s2__vinyl", { opacity: 0, duration: .5 }, 8.6)
 /* Bouton d'entrée : lance le son et avance d'un écran */
 document.getElementById("enter").addEventListener("click", () => {
   if (btn.getAttribute("aria-pressed") !== "true") btn.click();
-  window.scrollTo({ top: window.innerHeight * 1.4, behavior: reduce ? "auto" : "smooth" });
+  window.scrollTo({ top: window.innerHeight * 2, behavior: reduce ? "auto" : "smooth" });
 });
 
 /* ---------- Scène 3 : la séance, 4 faders = 4 couches, puis le flash ---------- */

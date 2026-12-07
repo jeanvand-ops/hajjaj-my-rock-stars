@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=v1">
+  <link rel="stylesheet" href="css/style.css?v=v2">
 </head>
 <body>
 
@@ -54,18 +54,28 @@
       </defs>
     </svg>
 
-    <!-- ====== SCÈNE 1 : ANDI WALOU, L'EXIL (accroche sensorielle) ====== -->
-    <section class="scene s1" id="intro" data-scene="1">
-      <div class="s1__pin">
-        <div class="s1__larache"><img src="assets/img/larache.jpg" alt="Carte postale de Larache, au Maroc, vers 1960 : une avenue bordée de palmiers."></div>
-        <div class="s1__london" aria-hidden="true"><span class="rain"></span><span class="s1__street">ISLINGTON</span></div>
-
+    <!-- ====== PROLOGUE 3D : la canette écrasée se reforme, puis devient le cadre ====== -->
+    <section class="scene s0" id="intro" data-scene="1">
+      <div class="s0__pin">
+        <img class="s0__portrait" src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440 : la chanteuse pose devant un tissu à motifs, dans un cadre de canettes vertes.">
+        <canvas id="can3d" aria-hidden="true"></canvas>
         <div class="beat b1">
           <p class="big">Andi walou.</p>
           <p class="sub">« Je n'ai rien du tout », en arabe maghrébin.</p>
           <button class="enter" id="enter">Entrer avec le son</button>
           <p class="s1__hint">ou scrolle en silence</p>
         </div>
+        <div class="beat b0b"><p class="big">Andy Wahloo.</p><p class="sub">Ce que les autres jettent, il en fait un cadre pour ses rock stars.</p></div>
+        <div class="beat b0c"><p class="kicker">Musée de la musique · 22.09.2026 – 25.04.2027</p><h1 class="s0__title">Hassan Hajjaj <span>My Rock Stars</span></h1></div>
+      </div>
+    </section>
+
+    <!-- ====== SCÈNE 1 : ANDI WALOU, L'EXIL (accroche sensorielle) ====== -->
+    <section class="scene s1" id="exil" data-scene="1">
+      <div class="s1__pin">
+        <div class="s1__larache"><img src="assets/img/larache.jpg" alt="Carte postale de Larache, au Maroc, vers 1960 : une avenue bordée de palmiers."></div>
+        <div class="s1__london" aria-hidden="true"><span class="rain"></span><span class="s1__street">ISLINGTON</span></div>
+
         <div class="beat b2"><p class="mid">Larache, Maroc.<br>Hassan Hajjaj naît au début des années 1960.</p></div>
         <div class="beat b3">
           <p class="mid">À 13 ans, il arrive à Londres.</p>
@@ -187,6 +197,8 @@
 
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=v1"></script>
+  <script src="js/main.js?v=v2"></script>
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+  <script type="module" src="js/can3d.js?v=v2"></script>
 </body>
 </html>
