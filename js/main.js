@@ -36,7 +36,7 @@ const KEYS = [
   // manifeste → anatomie : l'étoffe revient doucement au centre, puis se déchire lentement en trois bandes
   ["#manifeste", 1,  { gx: 0, amp: 1, tex: 1.6 }],
   ["#anatomie", .02, { tear: 0, tex: 2 }],
-  ["#anatomie", .22, { tear: 1 }],
+  ["#anatomie", .28, { tear: 1 }],
   ["#anatomie", 1,   { tear: 1 }],
   ["#galerie", 0,    { tex: 2 }],
   ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
@@ -126,6 +126,18 @@ const STEPS = [.3, .44, .58, .72, .86];
 const SPOTS = [[76, 40, 26], [41, 20, 12], [47, 64, 17], [6, 52, 10], [50, 50, 80]];
 const photo = document.querySelector(".ana__photo"), spot = document.querySelector(".ana__spot");
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
+// chaque repère devient un petit bidon en volume (dessin original, sans logo)
+const TIN = `<svg viewBox="0 0 30 40" aria-hidden="true"><defs>
+  <linearGradient id="tinB" x1="0" x2="1"><stop offset="0" stop-color="#0d2a8a"/><stop offset=".35" stop-color="#3c6bff"/><stop offset=".55" stop-color="#9fb8ff"/><stop offset=".7" stop-color="#2c55e0"/><stop offset="1" stop-color="#0a1f6b"/></linearGradient>
+  <linearGradient id="tinOn" x1="0" x2="1"><stop offset="0" stop-color="#a3460c"/><stop offset=".35" stop-color="#f08a1c"/><stop offset=".55" stop-color="#ffd27a"/><stop offset=".7" stop-color="#e2771a"/><stop offset="1" stop-color="#7a2f08"/></linearGradient>
+  <linearGradient id="tinL" x1="0" x2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".5" stop-color="#f4f4f4"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient></defs>
+  <rect x="13" y="1" width="4" height="4" rx="1" fill="url(#tinL)"/>
+  <path class="tin-b" d="M4 8 Q4 5 15 5 Q26 5 26 8 L26 35 Q26 38 15 38 Q4 38 4 35 Z" fill="url(#tinB)"/>
+  <ellipse cx="15" cy="8" rx="11" ry="3" fill="url(#tinL)" opacity=".9"/>
+  <rect x="4" y="18" width="22" height="9" fill="#f4e3c6" opacity=".92"/>
+  <path d="M10 22.5 h10" stroke="#c2272d" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = TIN + `<b>${i + 1}</b>`; });
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
@@ -136,11 +148,13 @@ function setStep(s) {
 }
 const t3 = tl("#anatomie", { onUpdate(self) {
   const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
-  setStep(s); photo.classList.toggle("is-open", p > .27);
+  setStep(s); photo.classList.toggle("is-open", p > .3);
 } });
 show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .17)
-  .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .06 }, .25)
+t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .2)
+  .fromTo(".ana__steps", { opacity: 0, x: 90, rotationY: -38, transformPerspective: 1000, transformOrigin: "100% 50%", clipPath: "inset(0% 0% 0% 100%)" },
+    { opacity: 1, x: 0, rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .07, ease: "power3.out" }, .28)
+  .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
 gsap.set(spot, { "--sx": "50%", "--sy": "50%", "--sr": "30%" });
@@ -154,11 +168,17 @@ const t3b = tl("#galerie");
 show(t3b, ".gal__label", .02, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
-  t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .03 }, c - .085)
-    .fromTo(img, { y: 90, rotation: -2, scale: .94 }, { y: 0, rotation: 0, scale: 1, duration: .045, ease: "power3.out" }, c - .085)
-    .fromTo(cap, { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: .035, ease: "power2.out" }, c - .065)
-    .to(img, { y: -70, rotation: 1.5, duration: .035, ease: "power2.in" }, c + .05)
-    .to(w, { opacity: 0, duration: .025 }, c + .06);
+  const bits = cap.children;
+  // l'œuvre est posée comme un tirage qu'on dépose, la carte arrive comme une carte qu'on distribue
+  t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .02 }, c - .085)
+    .fromTo(img, { y: 140, x: -40, rotation: -7, scale: 1.06, clipPath: "inset(100% 0% 0% 0%)" },
+      { y: 0, x: 0, rotation: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)", duration: .05, ease: "power3.out" }, c - .085)
+    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
+      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
+    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055)
+    .to(img, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
+    .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
+    .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
 t3b.fromTo(".gal__cta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .04 }, .12).to(".gal__cta", { opacity: 0, duration: .03 }, .96)
   .to(".gal__label", { opacity: 0, duration: .03 }, .96);
