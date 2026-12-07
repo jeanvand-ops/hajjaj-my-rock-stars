@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hassan Hajjaj · My Rock Stars · Face A / Face B</title>
+  <meta name="description" content="Storyscrolling autour de l'exposition Hassan Hajjaj, My Rock Stars, au Musée de la musique. Projet étudiant LISAA, usage pédagogique.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====== TRACKLIST FIXE (navigation par chapitres) ====== -->
+  <header class="deck" aria-label="Tracklist">
+    <a class="deck__logo" href="#intro">HAJJAJ<span>/</span>MY ROCK STARS</a>
+    <nav class="deck__tracks">
+      <a href="#intro" data-track="1"><b>01</b> Intro</a>
+      <a href="#manifeste" data-track="2"><b>02</b> Andy Wahloo</a>
+      <a href="#anatomie" data-track="3"><b>03</b> Anatomie</a>
+      <a href="#acid-arab" data-track="4"><b>04</b> Acid Arab</a>
+      <a href="#billets" data-track="5"><b>05</b> Billets</a>
+    </nav>
+    <div class="deck__right">
+      <span class="deck__bpm"><b id="bpm">96</b> BPM</span>
+      <button class="deck__sound" id="sound" aria-pressed="false">Son off</button>
+    </div>
+    <div class="deck__tape" aria-hidden="true"><span id="tape"></span></div>
+  </header>
+
+  <main>
+
+    <!-- ====== SCÈNE 1 : ACCROCHE SENSORIELLE ====== -->
+    <section class="scene s1" id="intro" data-scene="1">
+      <div class="s1__pin">
+        <div class="s1__vinyl" aria-hidden="true">
+          <div class="s1__grooves"></div>
+          <div class="s1__label"><img src="assets/img/billie-eilish.jpg" alt=""></div>
+        </div>
+        <img class="s1__full" src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440 : la chanteuse pose devant un tissu à motifs, encadrée de canettes vertes.">
+        <div class="s1__title">
+          <p class="kicker">Face A · Musée de la musique</p>
+          <h1>Hassan Hajjaj<br><span>My Rock Stars</span></h1>
+          <p class="s1__hint">Scrolle pour lancer le disque</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== SCÈNE 2 : MANIFESTE ET DÉMARCHE ====== -->
+    <section class="scene s2" id="manifeste" data-scene="2">
+      <div class="s2__pin">
+        <p class="kicker">Track 02</p>
+        <h2 class="s2__name">
+          <span class="s2__a">Andy W</span><span class="s2__swap"><span class="s2__old">arhol</span><span class="s2__new">ahloo</span></span>
+        </h2>
+        <p class="s2__def"><em>andi walou</em> : « je n'ai rien du tout », en arabe maghrébin.</p>
+      </div>
+      <div class="s2__story">
+        <article class="flyer flyer--red">
+          <p class="flyer__date">Larache, années 1960</p>
+          <p>Né au Maroc, Hassan Hajjaj arrive à Londres à 13 ans, dans le quartier populaire d'Islington.</p>
+        </article>
+        <article class="flyer flyer--blue">
+          <p class="flyer__date">Kentish Town, années 1980</p>
+          <p>Reggae, dub, hip-hop. Il organise des soirées sound system dans des sous-sols. De cette culture du collage et du remix, il tire une pratique décomplexée de la mode et du design.</p>
+        </article>
+        <article class="flyer flyer--green">
+          <p class="flyer__date">Aujourd'hui</p>
+          <p>Il brouille les clichés en télescopant culture africaine de la récupération et culture pop, en détournant les logos du luxe et de la street culture.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====== SCÈNE 3 : ANATOMIE D'UN PORTRAIT ====== -->
+    <!-- TODO équipe : remplacer les couches CSS par de vrais calques détourés (assets/img/anatomie/*.png) -->
+    <section class="scene s3" id="anatomie" data-scene="3">
+      <div class="s3__pin">
+        <div class="s3__stage">
+          <img class="s3__layer s3__base" src="assets/img/keziah-jones.jpg" alt="Hassan Hajjaj, Keziah Jones, 2011/1432 : le musicien pose devant un fond rose, encadré de canettes bleues.">
+          <img class="s3__layer s3__color" src="assets/img/keziah-jones.jpg" alt="" aria-hidden="true">
+          <img class="s3__layer s3__frame" src="assets/img/keziah-jones.jpg" alt="" aria-hidden="true">
+        </div>
+        <div class="s3__mixer">
+          <p class="kicker">Track 03 · Anatomie d'un portrait</p>
+          <h2>Keziah Jones, 2011/1432</h2>
+          <ol class="s3__faders">
+            <li data-step="0"><span class="fader"><i></i></span><div><b>Le fond</b><p>Un textile à motifs tendu derrière le modèle, comme chez Malick Sidibé et Seydou Keïta.</p></div></li>
+            <li data-step="1"><span class="fader"><i></i></span><div><b>Le modèle</b><p>Un musicien devenu ami, qui pose en lumière naturelle pendant que la musique joue.</p></div></li>
+            <li data-step="2"><span class="fader"><i></i></span><div><b>Le stylisme</b><p>Vêtements cousus sur mesure, lunettes, chaussettes, chapeaux : Hajjaj habille ses rock stars.</p></div></li>
+            <li data-step="3"><span class="fader"><i></i></span><div><b>Le cadre</b><p>Des canettes répétées, entre zellige marocain et Campbell's Soup de Warhol.</p></div></li>
+          </ol>
+          <p class="s3__quote">« Paris et le Nigeria en une seule photo. »</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== SCÈNE 4 : RENCONTRE SONORE AVEC ACID ARAB ====== -->
+    <section class="scene s4" id="acid-arab" data-scene="4">
+      <div class="s4__pin">
+        <div class="s4__head">
+          <p class="kicker">Track 04 · Création sonore</p>
+          <h2>Acid Arab</h2>
+          <p class="s4__lead">Sons traditionnels des cultures arabes, basses électroniques et pulsations du monde : une création composée pour l'exposition.</p>
+        </div>
+        <div class="s4__wave" id="wave" aria-hidden="true"></div>
+        <ul class="s4__instruments">
+          <li><b>Qraqeb</b><span>Crotales de métal, le rythme entêtant.</span></li>
+          <li><b>Tbel</b><span>Le tambour qui guide les cortèges.</span></li>
+          <li><b>Guembri</b><span>Le luth-tambour qui porte la mélodie.</span></li>
+          <li><b>Machines</b><span>Les basses d'Acid Arab entrent dans la transe.</span></li>
+        </ul>
+        <div class="s4__crate">
+          <img src="assets/img/amadou-mariam.jpg" alt="Hassan Hajjaj, Amadou et Mariam, 2017/1438.">
+          <img src="assets/img/souad-massi.jpg" alt="Hassan Hajjaj, Souad Massi, 2018/1440.">
+          <img src="assets/img/caravane.jpg" alt="Hassan Hajjaj, Caravane [Helen Epega alias The Venus Bushfires], 2011/1432.">
+          <img src="assets/img/alicia-swizz.jpg" alt="Hassan Hajjaj, Alicia et Swizz [Alicia Keys et Swizz Beatz], 2023/1444.">
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== SCÈNE 5 : INFOS PRATIQUES ====== -->
+    <section class="scene s5" id="billets" data-scene="5">
+      <div class="s5__sleeve">
+        <img src="assets/img/affiche.jpg" alt="Affiche de l'exposition Hassan Hajjaj, My Rock Stars.">
+      </div>
+      <div class="s5__info">
+        <p class="kicker">Face B · Venez l'écouter en vrai</p>
+        <h2>22 sept. 2026<br>25 avril 2027</h2>
+        <dl>
+          <dt>Lieu</dt><dd>Musée de la musique, Philharmonie de Paris<br>221 avenue Jean-Jaurès, 75019 Paris<br>Métro 5, tram 3b, Porte de Pantin</dd>
+          <dt>Horaires</dt><dd>Mardi au vendredi 12h-18h<br>Samedi et dimanche 10h-18h<br>Fermé le lundi</dd>
+          <dt>Tarifs</dt><dd>Plein tarif 12 €<br>26-28 ans 10 € · moins de 26 ans 6 €<br>Moins de 12 ans gratuit</dd>
+        </dl>
+        <a class="cta" href="https://philharmoniedeparis.fr/" target="_blank" rel="noopener">Réserver mon billet</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="credits">
+    <p><b>Projet étudiant, usage strictement pédagogique.</b> Workshop storyscrolling LISAA, décembre 2026. Ce site n'est pas un site officiel de la Philharmonie de Paris.</p>
+    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
+  </footer>
+
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
