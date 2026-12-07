@@ -18,35 +18,39 @@ const goto = (y, d) => lenis ? lenis.scrollTo(y, { duration: d || 2 }) : window.
 
 /* ---------- L'état du tissu, calculé au scroll ---------- */
 // seq : la suite des étoffes portées par le tissu principal
-const SEQ = ["safran", "monogram", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "safran"];
-const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, dark: 1, deploy: 0, wave: 0, tex: 0, beat: 0 };
+const SEQ = ["majorelle", "vert", "rose", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "vert"];
+const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
 const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit, puis la lumière monte
-  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, dark: 1 }],
+  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, dark: 1, tex: 0 }],
   ["#accroche", .08, { hero: 1, dark: 1 }],
-  ["#accroche", .3,  { gx: 5.2, hero: 0, dark: 0, lift: .6 }],
-  ["#accroche", .55, { gx: 5.4 }],
-  ["#manifeste", .2, { gx: 5.4, tex: 0, lift: .6 }],
-  ["#manifeste", .5, { tex: 1, amp: 1.15, lift: 0 }],
-  ["#manifeste", .85,{ gx: 5.4 }],
-  ["#manifeste", 1,  { gx: 0, amp: 1 }],
-  ["#anatomie", .02, { deploy: 0, tex: 1, wave: 0 }],
-  ["#anatomie", .16, { deploy: 1, tex: 2, wave: .55 }],
-  ["#anatomie", 1,   { wave: .55 }],
-  ["#galerie", 0,    { tex: 2 }],
-  ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
-  ["#galerie", 1,    { tex: 7, deploy: 1 }],
-  ["#acid-arab", .03,{ deploy: 1, tex: 7, gx: 0, beat: 0 }],
-  ["#acid-arab", .18,{ deploy: 0, tex: 8, wave: 0 }],
+  ["#accroche", .3,  { gx: 6, hero: 0, dark: 0, lift: .6 }],
+  ["#accroche", .5,  { tex: 0 }],
+  ["#accroche", .7,  { tex: 1 }],
+  ["#manifeste", .15,{ gx: 6, tex: 1, lift: .6 }],
+  ["#manifeste", .35,{ tex: 2, amp: 1.15, lift: 0 }],
+  ["#manifeste", .8, { gx: 6, wrap: 0, tex: 2 }],
+  // manifeste → anatomie : l'étoffe vient envelopper l'écran, puis se déchire en trois et découvre le portrait
+  ["#manifeste", 1,  { gx: 0, wrap: .55, amp: 1 }],
+  ["#anatomie", .05, { wrap: 1, tear: 0, tex: 3 }],
+  ["#anatomie", .15, { wrap: 0, tear: 1 }],
+  ["#anatomie", 1,   { tear: 1 }],
+  ["#galerie", 0,    { tex: 3 }],
+  ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 4 + i }], ["#galerie", c + .03, { tex: 4 + i }]]),
+  ["#galerie", 1,    { tex: 8, tear: 1 }],
+  ["#acid-arab", .03,{ tear: 1, tex: 8, gx: 0, beat: 0 }],
+  ["#acid-arab", .18,{ tear: 0, tex: 9 }],
   ["#acid-arab", .26,{ gx: -5.2, beat: .4 }],
   ["#acid-arab", .4, { beat: 1 }],
   ["#acid-arab", 1,  { beat: 1, gx: -5.2 }],
-  ["#billets", 0,    { beat: .2, tex: 8 }],
-  ["#billets", 1,    { gx: -5.6, tex: 9, beat: 0 }]
+  ["#billets", 0,    { beat: .2, tex: 9 }],
+  ["#billets", 1,    { gx: -5.6, tex: 10, beat: 0 }]
 ];
+// vitesses d'amorti : la couleur et le déplacement latéral glissent plus lentement
+const RATE = { tex: 2.6, gx: 2.2, lift: 2.5, wrap: 3.5, tear: 3 };
 let K = [];
 function buildKeys() {
   const vh = innerHeight;
@@ -75,7 +79,7 @@ Object.assign(G, target(scrollY));
 gsap.ticker.add((time, dtms) => {
   const dt = Math.min(dtms / 1000, .05), y = lenis ? lenis.animatedScroll : scrollY;
   const T = target(y), k = reduce ? 1 : 1 - Math.exp(-dt * 5);
-  for (const p in DEF) G[p] += (T[p] - G[p]) * (p === "tex" && !reduce ? 1 - Math.exp(-dt * 1.6) : k);   // les couleurs changent lentement
+  for (const p in DEF) G[p] += (T[p] - G[p]) * (reduce ? 1 : 1 - Math.exp(-dt * (RATE[p] || 5)));
   G.scroll = y;
   const v = lenis ? Math.abs(lenis.velocity) : 0;
   G.speed += (Math.min(v / 40, 2.5) - G.speed) * .08;
@@ -134,7 +138,7 @@ const t3 = tl("#anatomie", { onUpdate(self) {
   setStep(s); photo.classList.toggle("is-open", p > .27);
 } });
 show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0, scale: .92, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: .08, ease: "power3.out" }, .17)
+t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .09, ease: "power2.out" }, .1)
   .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .06 }, .25)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
@@ -144,7 +148,7 @@ document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("clic
   goto(st.start + (st.end - st.start) * (STEPS[s] + .04), 1.6);
 }));
 
-/* ---------- 03 · Les rock stars sur le tissu déployé ---------- */
+/* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie");
 show(t3b, ".gal__label", .02, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {

@@ -1,5 +1,5 @@
 /* Tissus marocains dessinés dans le navigateur (aucune image copiée).
-   Chaque motif est un carreau raccordable de 1024 px : zellige, kilim, wax, monogramme détourné… */
+   Chaque motif est un carreau raccordable de 1024 px : zellige, kilim, wax, zigzag, rayures gnawa… */
 const S = 1024;
 
 function canvas() { const c = document.createElement("canvas"); c.width = c.height = S; return [c, c.getContext("2d")]; }
@@ -81,25 +81,6 @@ export function wax(bg, ring, dot, n = 6) {
   }, true);
   weave(g, .04); return cv;
 }
-export function monogram(bg, ink, accent) {
-  // détournement d'un monogramme de luxe : « HH » et une fleur à quatre pétales, tout inventé
-  const [cv, g] = canvas();
-  g.fillStyle = bg; g.fillRect(0, 0, S, S);
-  const n = 4;
-  tiled(n, (x, y, c, i, j) => {
-    const cx = x + c / 2, cy = y + c / 2;
-    if ((i + j) & 1) {
-      g.fillStyle = ink; g.font = `600 ${c * .36}px Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle";
-      g.save(); g.translate(cx, cy); g.fillText("H", -c * .07, 0); g.rotate(Math.PI); g.globalAlpha = .9; g.fillText("H", -c * .07, 0); g.restore();
-    } else {
-      g.fillStyle = accent;
-      for (let k = 0; k < 4; k++) { g.save(); g.translate(cx, cy); g.rotate(k * Math.PI / 2); g.beginPath(); g.ellipse(0, -c * .12, c * .06, c * .12, 0, 0, 7); g.fill(); g.restore(); }
-      g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, c * .04, 0, 7); g.fill();
-    }
-    star8(g, x, y, c * .06, ink);
-  });
-  weave(g, .05); return cv;
-}
 export function zigzag(bg, light, dark) {
   // la natte tissée rose du décor de Keziah Jones : chevrons serrés
   const [cv, g] = canvas();
@@ -177,7 +158,7 @@ export const FABRICS = {
   safran:   () => zellige("#f08a1c", "#ffd27a", "#c2272d", "#5a1f0c"),
   majorelle:() => zellige("#2346d8", "#f7c52c", "#ffffff", "#0e1a5a", 3),
   rose:     () => kilim(["#e8467c", "#ff9f1c", "#2346d8", "#f4e3c6", "#1a9a6a"], "#2a0f14"),
-  monogram: () => monogram("#c88a4a", "#3b1d0d", "#f4e3c6"),
+  vert:     () => zellige("#0f7a4a", "#ffd23a", "#f4e3c6", "#06331f", 4),
   keziah:   () => zigzag("#d92a66", "#ff9cc0", "#8e1240"),
   billie:   () => zellige("#1b3fc4", "#d8262c", "#ffffff", "#0b145a", 5),
   amadou:   () => kilim(["#1aa6b7", "#d8262c", "#ffffff", "#1a3fc0"], "#0b145a"),

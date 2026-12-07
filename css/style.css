@@ -95,8 +95,8 @@ body.is-dark .meter { color: var(--cream); }
 
 /* 03 · anatomie */
 .s3 { height: 900vh; }
-.ana__head { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); z-index: 3; opacity: 0; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.25); }
-.ana__head .label { color: rgba(255,255,255,.85); }
+.ana__head { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); z-index: 3; opacity: 0; color: var(--ink); }
+.ana__head .label { color: var(--muted); }
 .ana__head h2 { font-size: clamp(2.2rem, 4.4vw, 4.4rem); margin-top: .6rem; }
 .ana__stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: var(--hdr); }
 .ana__photo { position: relative; height: min(76vh, 116vw); aspect-ratio: 1017 / 1400; opacity: 0; box-shadow: 0 50px 100px rgba(40,10,20,.45), 0 10px 24px rgba(40,10,20,.3); }
@@ -117,11 +117,11 @@ body.is-dark .meter { color: var(--cream); }
 .ana__steps p { font-size: .9rem; color: #3f3127; max-height: 0; overflow: hidden; transition: max-height .6s ease, padding .6s; padding-left: 2rem; }
 .ana__steps li.is-on button { opacity: 1; }
 .ana__steps li.is-on p { max-height: 12em; padding-bottom: .6rem; }
-.ana__hint { position: absolute; right: 2rem; bottom: 1.6rem; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: #fff; opacity: 0; }
+.ana__hint { position: absolute; right: 2rem; bottom: 1.6rem; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: 0; }
 
 /* 03 · galerie */
 .s3b { height: 820vh; }
-.gal__label { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); color: #fff; z-index: 3; opacity: 0; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
+.gal__label { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); color: var(--muted); z-index: 3; opacity: 0; }
 .works { position: absolute; inset: 0; }
 .work { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; padding-top: var(--hdr); opacity: 0; pointer-events: none; }
 .work img { height: min(74vh, 110vw); width: auto; aspect-ratio: 1017 / 1400; object-fit: cover; box-shadow: 0 50px 100px rgba(20,10,10,.45), 0 10px 24px rgba(20,10,10,.3); }
@@ -156,8 +156,8 @@ body.is-dark .meter { color: var(--cream); }
 .info__cta p { font-size: .85rem; color: var(--muted); max-width: 34ch; }
 
 /* ---------- Crédits ---------- */
-.credits { position: relative; z-index: 2; background: var(--ink); color: #b9aa98; padding: 3rem 2rem 5rem; font-size: .78rem; display: grid; gap: .8rem; }
-.credits p { max-width: 115ch; }
+.credits { position: relative; z-index: 2; background: var(--ink); color: #b9aa98; padding: 3.5rem 2rem 5rem; font-size: .78rem; display: grid; gap: .8rem; justify-items: center; text-align: center; }
+.credits p { max-width: 96ch; }
 .credits b { color: var(--cream); }
 
 /* ---------- En écoute (lecteur YouTube officiel, visible) ---------- */

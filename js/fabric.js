@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v15";
+import { FABRICS, threads, grain } from "./patterns.js?v=v16";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -69,13 +69,16 @@ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
 return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
-uniform float uTime, uPhase, uLen, uWid, uAmp, uDeploy, uWave, uSweep, uBump, uBeat, uCell, uLift;
-uniform vec2 uFlat; uniform vec3 uPos;
+uniform float uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear;
+uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ;
+attribute float aStrip;
 ${NOISE}
-float dvOf(float v) { return smoothstep(0.0, 1.0, clamp(uDeploy * 1.7 - (1.0 - v) * 0.7, 0.0, 1.0)); }
-// relief du tissu le long de sa normale : grands gonflements + longs plis parallèles
+float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
+// chaque bande se détache à son tour
+float tearK(float k) { float x = clamp(uTear * 1.5 - k * .25, 0., 1.); return x * x * (3. - 2. * x); }
+// relief du tissu le long de sa normale : grands gonflements + longs plis parallèles (ils défilent avec le scroll)
 float relief(vec2 q) {
-  float u = q.x, s = q.y * uLen, t = uTime;
+  float u = q.x, s = q.y * uLen - uFlow, t = uTime;
   float big = snoise(vec3(u * 1.1, s * .11 - uPhase * .5, t * .12));
   float warp = snoise(vec3(u * .7 + 4.0, s * .09 - uPhase * .3, t * .08));
   float f = sin((u * 5.2 + warp * 1.3 + big * .5) * 3.14159 + s * .05);
@@ -84,28 +87,39 @@ float relief(vec2 q) {
   float flutter = snoise(vec3(u * 3.0, s * .5 - t * .7 - uPhase, t * .5)) * edge;
   return uAmp * (big * 1.15 + f * (.32 + .18 * big) * (1.0 + uBeat * .8) + flutter * .55);
 }
+// la grande étoffe : une longue S qui défile vers le haut quand on descend ; uWrap l'enroule en vortex vers la caméra
 vec3 ribbon(vec2 q) {
-  float u = q.x, v = q.y, s = v * uLen, ph = uPhase;
-  // ligne centrale : une grande S qui traverse l'écran, et qui passe devant puis derrière le plan du texte
-  vec3 c = vec3(2.6 * sin(s * .16 + ph * .7) + 1.2 * sin(s * .07 - ph * .4), (v - .5) * uLen, 2.4 * sin(s * .21 - ph * .9 + 1.3) + uLift);
-  // la largeur tourne doucement : on voit l'endroit puis l'envers, sans jamais replier le tissu sur lui-même
-  float th = .9 * sin(s * .13 + ph * .6) + .35 * sin(s * .31 - ph);
-  vec3 wd = vec3(cos(th), .18 * sin(th * 1.3), sin(th));
-  vec3 tg = normalize(vec3(2.6 * .16 * cos(s * .16 + ph * .7), 1.0, 2.4 * .21 * cos(s * .21 - ph * .9 + 1.3)));
+  float u = q.x, v = q.y, s = v * uLen - uFlow, ph = uPhase, W = uWrap;
+  float am = 1.0 - W * .75;
+  vec3 c = vec3(am * (2.6 * sin(s * .16 + ph * .7) + 1.2 * sin(s * .07 - ph * .4)), (v - .5) * uLen,
+                am * 2.4 * sin(s * .21 - ph * .9 + 1.3) + uLift + W * 7.0);
+  float th = .9 * sin(s * .13 + ph * .6) + .35 * sin(s * .31 - ph) + W * (s * .3 + uTime * .9);
+  vec3 wd = vec3(cos(th), .18 * sin(th * 1.3) * (1. - W), sin(th));
+  vec3 tg = normalize(vec3(am * 2.6 * .16 * cos(s * .16 + ph * .7), 1.0, am * 2.4 * .21 * cos(s * .21 - ph * .9 + 1.3)));
   vec3 nd = normalize(cross(wd, tg));
   float taper = 1.0 - .25 * smoothstep(.75, 1.0, abs(v - .5) * 2.0);
-  return c + wd * (u * uWid * taper) + nd * relief(q) + uPos;
+  return c + wd * (u * uWid * (1. + W * .9) * taper) + nd * relief(q) * (1. - W * .4) + uPos * (1. - W);
 }
-vec3 flatP(vec2 q) {
-  float x = q.x * uFlat.x, y = (q.y - .5) * uFlat.y;
-  float z = uWave * (snoise(vec3(x * .08, y * .1, uTime * .15)) * 1.2 + sin(x * .9 + y * .25 + uTime * .8) * .12);
-  z += uBump * exp(-pow(x - uSweep * uFlat.x * .4, 2.0) * .12) * .7;
-  return vec3(x, y, z);
+// une bande déchirée, suspendue derrière les œuvres
+vec3 hang(vec2 q, float k) {
+  float u = (q.x - (k - 1.) / 3.) * 3., v = q.y;
+  float s = v * uLen - uFlow * .35 + k * 7.;
+  float y = -uView.y * .78 + v * uView.y * (1.0 + sel(uHZ, k) * -.02);   // les bandes montent du bas, leur bout déchiré flotte sous le titre
+  float x = sel(uHX, k) * uView.x + .45 * sin(s * .18 + uPhase * .8 + k * 2.) + .2 * sin(s * .41 - uTime * .3 + k);
+  float z = sel(uHZ, k) + .5 * sin(s * .23 + k + uPhase);
+  float th = .35 * sin(s * .15 + uPhase + k * 1.7);
+  vec3 wd = vec3(cos(th), 0., sin(th)), nd = vec3(-sin(th), 0., cos(th));
+  float r = uAmp * (.45 * snoise(vec3(u * 1.4 + k * 5., s * .12, uTime * .1)) + .16 * sin(u * 8. + s * .05 + snoise(vec3(u, s * .08, uTime * .07)) * 1.5));
+  return vec3(x, y, z) + wd * (u * sel(uHW, k) * uView.x) + nd * r;
 }
 vec3 clothP(vec2 q) {
-  float d = dvOf(q.y);
-  vec3 p = mix(ribbon(q), flatP(q), d);
-  p.z += sin(d * 3.14159) * (1.6 + .9 * snoise(vec3(q.x * 2.0, q.y * 2.0, uTime * .3)));
+  vec3 p = ribbon(q);
+  float T = tearK(aStrip);
+  if (T > 0.) {
+    p = mix(p, hang(q, aStrip), T);
+    float arc = sin(T * 3.14159);
+    p += vec3((aStrip - 1.) * 3.5, 0., 2.0 + aStrip) * arc;   // les bandes s'écartent en vol, sans se croiser
+  }
   return p;
 }
 `;
@@ -117,35 +131,80 @@ const NORMAL_CODE = `
 `;
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
-  uDeploy: { value: 0 }, uWave: { value: 0 }, uSweep: { value: -2 }, uBump: { value: 0 }, uBeat: { value: 0 }, uCell: { value: 3.4 },
-  uFlat: { value: new THREE.Vector2(27, 16) }, uPos: { value: new THREE.Vector3() },
-  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
+  uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 },
+  uView: { value: new THREE.Vector2(24, 15) }, uPos: { value: new THREE.Vector3() },
+  uHX: { value: mobile ? new THREE.Vector3(-.4, .02, .4) : new THREE.Vector3(-.36, .02, .27) },
+  uHW: { value: mobile ? new THREE.Vector3(.2, .28, .16) : new THREE.Vector3(.12, .16, .085) },
+  uHZ: { value: new THREE.Vector3(-1.2, -3.4, -2.2) },
+  uTexA: { value: TEX.majorelle }, uTexB: { value: TEX.majorelle }, uGrain: { value: grn }, uEmb: { value: .7 }
 };
-const geo = new THREE.PlaneGeometry(1, 1, mobile ? 64 : 128, mobile ? 360 : 720);
-geo.translate(0, .5, 0);
+// trois lés cousus bord à bord : tant qu'ils sont réunis on ne voit qu'une étoffe ; ensuite ils se déchirent
+const SX = mobile ? 22 : 44, SY = mobile ? 360 : 720, parts = [];
+for (let k = 0; k < 3; k++) {
+  const g = new THREE.PlaneGeometry(1 / 3, 1, SX, SY); g.translate((k - 1) / 3, .5, 0);
+  g.setAttribute("aStrip", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(k), 1));
+  parts.push(g);
+}
+function mergeGeometries(list) {
+  const out = new THREE.BufferGeometry(), idx = [], at = {};
+  let off = 0;
+  for (const g of list) {
+    for (const n of ["position", "normal", "uv", "aStrip"]) (at[n] ||= []).push(...g.attributes[n].array);
+    for (const i of g.index.array) idx.push(i + off);
+    off += g.attributes.position.count;
+  }
+  out.setAttribute("position", new THREE.Float32BufferAttribute(at.position, 3));
+  out.setAttribute("normal", new THREE.Float32BufferAttribute(at.normal, 3));
+  out.setAttribute("uv", new THREE.Float32BufferAttribute(at.uv, 2));
+  out.setAttribute("aStrip", new THREE.Float32BufferAttribute(at.aStrip, 1));
+  out.setIndex(idx); return out;
+}
+const geo = mergeGeometries(parts);
 const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
   specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide });
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, U);
-  sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vEdge;\n" + sh.vertexShader
+  sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\n" + sh.vertexShader
     .replace("#include <beginnormal_vertex>", NORMAL_CODE + `
-      float d = dvOf(q.y);
-      vPat = vec2(q.x * mix(uWid, uFlat.x, d), q.y * mix(uLen, uFlat.y, d)) / uCell;
-      float coord = mix(q.y * 2. - 1., q.x * 2., d);
-      vMix = smoothstep(uSweep + .55, uSweep - .55, coord);   // fondu large : la couleur change lentement
+      float T = tearK(aStrip);
+      vPat = vec2(q.x * uWid, q.y * uLen - mix(uFlow, uFlow * .35, T)) / uCell;
+      vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
-      vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - d);
-      vEdge = abs(q.x);`)
+      vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
+      vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen; vWL = sel(uHW, aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb;\nvarying vec2 vPat; varying float vMix, vCav, vEdge;\nfloat embH;\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH;\n" + sh.fragmentShader
+    .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
+      float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
+      float dEdge = vT > .02 ? min(dg, dl) : dg;
+      float FW = .16, e01 = dEdge / FW, fray = 0.;
+      if (e01 < 1.) {
+        float side = vT > .02 && dl < dg ? sign(vUL) : sign(vU);
+        float tt = vS * 11. + side * 31.7, id = floor(tt);
+        float h = fract(sin(id * 12.9898 + side * 78.233) * 43758.5453);
+        // lisière : un bord franc mais irrégulier, d'où sortent quelques fils de longueurs inégales
+        float base = .5 + .22 * sin(vS * 2.3 + side) * sin(vS * 5.1);
+        float fr = fract(tt + .2 * sin(e01 * 6. + id));
+        bool thread = h > .45 && fr < .3 && (1. - e01) < (h - .45) * 1.9;
+        if (e01 < base && !thread) discard;
+        fray = 1. - e01;
+      }
+      // bout déchiré des bandes, en haut
+      if (vT > .02) {
+        float de = (1. - vV) * 26. / FW;
+        float tt2 = vU * 140., h2 = fract(sin(floor(tt2) * 7.31) * 9137.1);
+        float base2 = .55 + .35 * sin(vU * 47.) * sin(vU * 13.);
+        if (de < 1. && de < base2 && !(h2 > .5 && fract(tt2) < .3 && (1. - de) < (h2 - .5) * 2.)) discard;
+      }`)
     .replace("#include <map_fragment>", `
       vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
-      embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));                          // le motif est brodé : il sort de la toile
+      embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));   // le motif est brodé : il sort de la toile
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
       float ao = 1.0 - clamp(cav, 0.0, .62);
-      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. - smoothstep(.48, .5, vEdge) * .3);`)
+      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + fray * .18);`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       {
         // relief de broderie : la pente du motif incline la normale (comme un jacquard)
@@ -193,7 +252,7 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
-  U.uFlat.value.set(vw * 1.16, vh * 1.16);
+  U.uView.value.set(vw, vh);
   U.uWid.value = Math.min(9, vw * (mobile ? .62 : .36));
   if (word) { word.scale.setScalar(vw * (mobile ? 1.02 : .94)); word.userData.y = mobile ? vh * .06 : vh * .02; word.userData.vh = vh; }
 }
@@ -206,16 +265,16 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05);
   if (!reduce) t += dt * (1 + G.speed * .8);
   U.uTime.value = t;
-  U.uPhase.value = t * .12 + G.scroll * .0007;
+  U.uPhase.value = t * .12;
+  U.uFlow.value = G.scroll * (mobile ? .006 : .009);     // le tissu défile avec la page, il ne se déplace pas en bloc
   U.uAmp.value = G.amp; U.uBeat.value = G.beat * (G.beatPulse || 0);
   cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.hero)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
-  U.uDeploy.value = G.deploy; U.uWave.value = G.wave;
+  U.uWrap.value = G.wrap; U.uTear.value = G.tear;
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;
   U.uTexA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]];
   U.uTexB.value = TEX[G.seq[Math.min(a + 1, G.seq.length - 1)]];
   U.uSweep.value = -1.6 + f * 3.2;
-  U.uBump.value = Math.sin(Math.PI * f) * G.deploy;
   if (word) {
     const h = Math.max(0, Math.min(1, G.hero));
     word.visible = h > .01;

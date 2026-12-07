@@ -4,11 +4,11 @@ Storyscrolling pour l'exposition *Hassan Hajjaj, My Rock Stars* (Musée de la mu
 Projet étudiant, workshop LISAA, décembre 2026. **Usage strictement pédagogique.**
 
 ## Concept
-Des tissus marocains en soie ondulent dans une lumière dorée et suivent le scroll. Puis le tissu se déploie et devient le décor tendu derrière les œuvres, comme les fonds textiles des portraits de Hajjaj. Le site suit les 5 scènes du brief et pousse vers la billetterie (bouton fixe en haut, appels à l'action dans la galerie et en fin de page).
+Des tissus marocains en soie ondulent dans une lumière dorée et suivent le scroll. Puis l'étoffe enveloppe l'écran, se déchire en trois bandes effilochées qui restent suspendues derrière les œuvres, sur un fond clair. Le site suit les 5 scènes du brief et pousse vers la billetterie (bouton fixe en haut, appels à l'action dans la galerie et en fin de page).
 
 1. **Accroche sensorielle** : sur fond nuit, une grande étoffe de soie passe devant et derrière le mot géant HAJJAJ, puis la lumière monte ; « Entrer avec le son » lance la création d'Acid Arab.
-2. **Manifeste** : « le Andy Warhol de Marrakech », Andy Wahloo ; le tissu principal passe à un monogramme de luxe détourné (« HH », inventé).
-3. **Anatomie d'un portrait** (interactive) : le tissu se déploie en natte rose, Keziah Jones apparaît devant ; 5 points cliquables (décor, modèle, stylisme, cadre, séance). Puis cinq rock stars, chacune sur un décor textile accordé à ses couleurs.
+2. **Manifeste** : « le Andy Warhol de Marrakech », Andy Wahloo ; le tissu passe du bleu Majorelle au vert, puis au kilim rose.
+3. **Anatomie d'un portrait** (interactive) : l'étoffe s'enroule en vortex puis se déchire en trois bandes et découvre Keziah Jones ; 5 points cliquables (décor, modèle, stylisme, cadre, séance). Puis cinq rock stars sur fond clair ; les bandes de tissu derrière changent de couleur avec chaque œuvre.
 4. **Rencontre sonore** : la nuit tombe, les étoffes prennent les couleurs des esprits gnawa et battent avec la musique.
 5. **Infos pratiques** : dates, lieu, horaires, tarifs, « Réserver mon billet ».
 
