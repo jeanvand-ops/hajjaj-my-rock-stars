@@ -126,18 +126,20 @@ const STEPS = [.3, .44, .58, .72, .86];
 const SPOTS = [[76, 40, 26], [41, 20, 12], [47, 64, 17], [6, 52, 10], [50, 50, 80]];
 const photo = document.querySelector(".ana__photo"), spot = document.querySelector(".ana__spot");
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
-// chaque repère devient un petit bidon en volume (dessin original, sans logo)
-const TIN = `<svg viewBox="0 0 30 40" aria-hidden="true"><defs>
-  <linearGradient id="tinB" x1="0" x2="1"><stop offset="0" stop-color="#0d2a8a"/><stop offset=".35" stop-color="#3c6bff"/><stop offset=".55" stop-color="#9fb8ff"/><stop offset=".7" stop-color="#2c55e0"/><stop offset="1" stop-color="#0a1f6b"/></linearGradient>
-  <linearGradient id="tinOn" x1="0" x2="1"><stop offset="0" stop-color="#a3460c"/><stop offset=".35" stop-color="#f08a1c"/><stop offset=".55" stop-color="#ffd27a"/><stop offset=".7" stop-color="#e2771a"/><stop offset="1" stop-color="#7a2f08"/></linearGradient>
-  <linearGradient id="tinL" x1="0" x2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".5" stop-color="#f4f4f4"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient></defs>
-  <rect x="13" y="1" width="4" height="4" rx="1" fill="url(#tinL)"/>
-  <path class="tin-b" d="M4 8 Q4 5 15 5 Q26 5 26 8 L26 35 Q26 38 15 38 Q4 38 4 35 Z" fill="url(#tinB)"/>
-  <ellipse cx="15" cy="8" rx="11" ry="3" fill="url(#tinL)" opacity=".9"/>
-  <rect x="4" y="18" width="22" height="9" fill="#f4e3c6" opacity=".92"/>
-  <path d="M10 22.5 h10" stroke="#c2272d" stroke-width="2" stroke-linecap="round"/>
+// chaque repère est un couvercle de boîte en métal vu du dessus, avec sa languette (dessin original)
+const LID = `<svg viewBox="0 0 30 30" aria-hidden="true"><defs>
+  <radialGradient id="lidM" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#d9d6d0"/><stop offset=".7" stop-color="#8d8a85"/><stop offset="1" stop-color="#5b5855"/></radialGradient>
+  <radialGradient id="lidC" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".6" stop-color="#b9b5ae"/><stop offset="1" stop-color="#8c8882"/></radialGradient>
+  <radialGradient id="lidOn" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe3a6"/><stop offset=".55" stop-color="#f08a1c"/><stop offset="1" stop-color="#a3460c"/></radialGradient></defs>
+  <circle cx="15" cy="15" r="14" fill="url(#lidM)"/>
+  <circle cx="15" cy="15" r="11.6" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/>
+  <circle class="lid-c" cx="15" cy="15" r="10.8" fill="url(#lidC)"/>
+  <circle cx="15" cy="15" r="7.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".6"/>
+  <g class="lid-tab"><path d="M11.2 8.2 h7.6 a2.2 2.2 0 0 1 2.2 2.2 v2.2 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 v-2.2 a2.2 2.2 0 0 1 2.2 -2.2z" fill="#e9e6e0" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>
+  <ellipse cx="15" cy="12.3" rx="2.4" ry="1.6" fill="rgba(0,0,0,.45)"/></g>
+  <circle cx="15" cy="17.6" r="1" fill="rgba(0,0,0,.4)"/>
 </svg>`;
-hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = TIN + `<b>${i + 1}</b>`; });
+hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = LID; });
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
@@ -146,14 +148,16 @@ function setStep(s) {
   photo.classList.toggle("is-spot", s >= 0 && s < 4);
   if (s >= 0) { const [x, y, r] = SPOTS[s]; gsap.to(spot, { "--sx": x + "%", "--sy": y + "%", "--sr": r + "%", duration: .7, ease: "power2.inOut" }); }
 }
+const ANA_TILES = frameTiles(document.querySelector(".ana__steps"), 0);
 const t3 = tl("#anatomie", { onUpdate(self) {
   const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
   setStep(s); photo.classList.toggle("is-open", p > .3);
 } });
 show(t3, ".ana__head", .12);
 t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .2)
-  .fromTo(".ana__steps", { opacity: 0, x: 90, rotationY: -38, transformPerspective: 1000, transformOrigin: "100% 50%", clipPath: "inset(0% 0% 0% 100%)" },
-    { opacity: 1, x: 0, rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .07, ease: "power3.out" }, .28)
+  .fromTo(".ana__steps", { opacity: 0, y: 40, rotationX: 25, transformPerspective: 1000, transformOrigin: "50% 100%" },
+    { opacity: 1, y: 0, rotationX: 0, duration: .06, ease: "power3.out" }, .28)
+  .fromTo(ANA_TILES, { scale: 0, rotation: 90, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .012, stagger: .0012, ease: "back.out(2)" }, .29)
   .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
@@ -163,18 +167,37 @@ document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("clic
   goto(st.start + (st.end - st.start) * (STEPS[s] + .04), 1.6);
 }));
 
+/* ---------- Le cadre à la Hajjaj : carreaux colorés autour des cartes ---------- */
+function frameTiles(card, seed = 0) {
+  const TILE_COLS = ["#f08a1c", "#1b3fc4", "#e8467c", "#14915a", "#ffd23a", "#d8262c", "#1aa6b7"];
+  const t = document.createElement("div"); t.className = "tiles"; t.setAttribute("aria-hidden", "true");
+  const nx = 16, ny = 9, pos = [];
+  for (let i = 0; i < nx; i++) pos.push([i / (nx - 1), 0]);
+  for (let j = 1; j < ny; j++) pos.push([1, j / (ny - 1)]);
+  for (let i = nx - 2; i >= 0; i--) pos.push([i / (nx - 1), 1]);
+  for (let j = ny - 2; j > 0; j--) pos.push([0, j / (ny - 1)]);
+  pos.forEach(([x, y], i) => {
+    const e = document.createElement("i");
+    e.style.left = `calc(${x * 100}% - ${x * 10}px)`; e.style.top = `calc(${y * 100}% - ${y * 10}px)`;
+    e.style.background = TILE_COLS[(i + seed) % TILE_COLS.length];
+    t.appendChild(e);
+  });
+  card.prepend(t);
+  return t.children;
+}
+
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie");
 show(t3b, ".gal__label", .02, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
-  const bits = cap.children;
+  const tiles = frameTiles(cap, i * 2), bits = [...cap.children].filter((e) => !e.classList.contains("tiles"));
   // l'œuvre est posée comme un tirage qu'on dépose, la carte arrive comme une carte qu'on distribue
   t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .02 }, c - .085)
     .fromTo(img, { y: 140, x: -40, rotation: -7, scale: 1.06, clipPath: "inset(100% 0% 0% 0%)" },
       { y: 0, x: 0, rotation: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)", duration: .05, ease: "power3.out" }, c - .085)
-    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
-      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
+    .fromTo(cap, { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .025, ease: "power3.out" }, c - .07)
+    .fromTo(tiles, { scale: 0, rotation: 90, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .008, stagger: .0007, ease: "back.out(2)" }, c - .068)
     .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055)
     .to(img, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)

@@ -210,7 +210,37 @@ body.no-gl .hero__sub { text-shadow: 0 2px 24px rgba(0,0,0,.6); }
 .hero__sub { text-shadow: 0 2px 18px rgba(20,8,4,.85), 0 0 4px rgba(20,8,4,.6); }
 @media (max-width: 860px), (max-aspect-ratio: 4/5) { body.no-gl .dusk { background-image: url("../assets/fallback-hero-m.jpg"); } }
 
-/* En-tête en négatif : il s'inverse sur tout ce qui passe dessous (tissu, photo, fond nuit), toujours lisible */
-.hdr, .meter { mix-blend-mode: difference; color: #fff; }
-.hdr__cta, .hdr__cta:hover { background: #fff; color: #000; }
-.hdr__nav a { opacity: .6; }
+/* En-tête toujours lisible : chaque groupe repose sur une petite plaque de verre dépoli, claire ou sombre selon la scène */
+.hdr__brand, .hdr__nav, .hdr__sound { background: rgba(246,239,228,.62); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-radius: 99px; padding: .5rem 1rem; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); transition: background .8s, color .8s; }
+.hdr__sound { padding: .5rem .9rem; }
+.hdr__nav a { opacity: .55; }
+body.is-dark .hdr, body.is-night .hdr { color: var(--cream); }
+body.is-dark .hdr__brand, body.is-dark .hdr__nav, body.is-dark .hdr__sound,
+body.is-night .hdr__brand, body.is-night .hdr__nav, body.is-night .hdr__sound { background: rgba(22,13,8,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+body.is-dark .hdr__cta, body.is-night .hdr__cta { background: var(--cream); color: var(--ink); }
+.meter { background: rgba(246,239,228,.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: .45rem .8rem; border-radius: 99px; }
+body.is-dark .meter, body.is-night .meter { color: var(--cream); background: rgba(22,13,8,.5); }
+
+/* Titres posés sur le tissu : un cartel de musée, net, au lieu d'un halo */
+.ana__head, .gal__label { text-shadow: none !important; }
+.ana__head h2, .ana__head .label, .gal__label { display: inline-block; background: var(--cream); padding: .18em .42em .22em; box-shadow: 0 10px 30px rgba(40,20,10,.12); }
+.ana__head .label { padding: .5em .8em; margin-bottom: .3rem; }
+.ana__head h2 { display: table; }
+
+/* Repères d'anatomie : des couvercles de boîte vus du dessus, en métal, avec leur languette */
+.hot { width: 34px; height: 34px; margin: -17px 0 0 -17px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); border-radius: 50%; box-shadow: 0 0 0 2px rgba(240,138,28,.0); transition: opacity .6s, transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
+.hot.is-on { box-shadow: 0 0 0 3px rgba(240,138,28,.9); }
+.hot svg { animation: none; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.hot:hover svg { transform: rotate(35deg) scale(1.08); }
+.hot.is-on svg { transform: rotate(-20deg); }
+.hot b { display: none; }
+.hot .lid-tab { transition: transform .6s cubic-bezier(.2,.8,.2,1); transform-origin: 15px 11px; }
+.hot.is-on .lid-tab { transform: rotate(-38deg); }
+.hot .lid-c { transition: fill .5s; }
+.hot.is-on .lid-c { fill: url(#lidOn); }
+
+/* Le cadre « à la Hajjaj » : de petits carreaux colorés qui se posent un à un autour de la carte, comme ses rangées de boîtes */
+.tiles { position: absolute; inset: -14px; pointer-events: none; z-index: -1; }
+.tiles i { position: absolute; width: 10px; height: 10px; border-radius: 1.5px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35); }
+.work figcaption { position: relative; }
