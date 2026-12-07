@@ -31,44 +31,74 @@
 
   <main>
 
-    <!-- ====== SCÈNE 1 : ACCROCHE SENSORIELLE ====== -->
+    <!-- ====== LA CANETTE : fil rouge qui grandit au scroll (scènes 1 et 2) ====== -->
+    <div class="cans" id="cans" aria-hidden="true">
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+      <svg class="can" viewBox="0 0 60 110"><use href="#can"/></svg>
+    </div>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <symbol id="can" viewBox="0 0 60 110">
+          <rect x="4" y="10" width="52" height="92" rx="6" fill="var(--can-body, #8a8a8a)"/>
+          <rect x="4" y="34" width="52" height="40" fill="var(--can-band, #6b6b6b)"/>
+          <ellipse cx="30" cy="10" rx="26" ry="7" fill="var(--can-top, #b5b5b5)"/>
+          <ellipse cx="30" cy="10" rx="18" ry="4" fill="var(--can-hole, #777)"/>
+          <rect x="24" y="5" width="12" height="5" rx="2" fill="var(--can-top, #b5b5b5)"/>
+          <rect x="10" y="14" width="5" height="84" rx="2" fill="#fff" opacity=".18"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- ====== SCÈNE 1 : ANDI WALOU, L'EXIL (accroche sensorielle) ====== -->
     <section class="scene s1" id="intro" data-scene="1">
       <div class="s1__pin">
-        <div class="s1__vinyl" aria-hidden="true">
-          <div class="s1__grooves"></div>
-          <div class="s1__label"><img src="assets/img/billie-eilish.jpg" alt=""></div>
+        <div class="s1__larache"><img src="assets/img/larache.jpg" alt="Carte postale de Larache, au Maroc, vers 1960 : une avenue bordée de palmiers."></div>
+        <div class="s1__london" aria-hidden="true"><span class="rain"></span><span class="s1__street">ISLINGTON</span></div>
+
+        <div class="beat b1">
+          <p class="big">Andi walou.</p>
+          <p class="sub">« Je n'ai rien du tout », en arabe maghrébin.</p>
+          <button class="enter" id="enter">Entrer avec le son</button>
+          <p class="s1__hint">ou scrolle en silence</p>
         </div>
-        <img class="s1__full" src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440 : la chanteuse pose devant un tissu à motifs, encadrée de canettes vertes.">
-        <div class="s1__title">
-          <p class="kicker">Face A · Musée de la musique</p>
-          <h1>Hassan Hajjaj<br><span>My Rock Stars</span></h1>
-          <p class="s1__hint">Scrolle pour lancer le disque</p>
+        <div class="beat b2"><p class="mid">Larache, Maroc.<br>Hassan Hajjaj naît au début des années 1960.</p></div>
+        <div class="beat b3">
+          <p class="mid">À 13 ans, il arrive à Londres.</p>
+          <blockquote>« Gris, déprimant, triste, seul. Je ne parlais pas anglais. »<small>“Grey, depressing, sad, lonely. I didn't speak English.” Hassan Hajjaj, <cite>London Burning</cite></small></blockquote>
         </div>
+        <div class="beat b4">
+          <p class="hard"><span>Les années 1970.</span> <span>Le racisme ordinaire,</span> <span>très répandu</span> <span>et violent.</span></p>
+        </div>
+        <div class="beat b5">
+          <blockquote class="dark">« Londres n'était pas aussi mélangée, et les gens te faisaient sentir que tu étais un étranger. »<small>“London wasn't as mixed, and people made you feel you were a foreigner.” Hassan Hajjaj, <cite>London Burning</cite></small></blockquote>
+        </div>
+        <div class="beat b6"><p class="mid">Il quitte l'école.<br>À 16 ans, il quitte la maison.</p></div>
       </div>
     </section>
 
-    <!-- ====== SCÈNE 2 : MANIFESTE ET DÉMARCHE ====== -->
+    <!-- ====== SCÈNE 2 : LA TRIBU, PUIS ANDY WAHLOO (manifeste) ====== -->
     <section class="scene s2" id="manifeste" data-scene="2">
       <div class="s2__pin">
-        <p class="kicker">Track 02</p>
-        <h2 class="s2__name">
-          <span class="s2__a">Andy W</span><span class="s2__swap"><span class="s2__old">arhol</span><span class="s2__new">ahloo</span></span>
-        </h2>
-        <p class="s2__def"><em>andi walou</em> : « je n'ai rien du tout », en arabe maghrébin.</p>
-      </div>
-      <div class="s2__story">
-        <article class="flyer flyer--red">
-          <p class="flyer__date">Larache, années 1960</p>
-          <p>Né au Maroc, Hassan Hajjaj arrive à Londres à 13 ans, dans le quartier populaire d'Islington.</p>
-        </article>
-        <article class="flyer flyer--blue">
-          <p class="flyer__date">Kentish Town, années 1980</p>
-          <p>Reggae, dub, hip-hop. Il organise des soirées sound system dans des sous-sols. De cette culture du collage et du remix, il tire une pratique décomplexée de la mode et du design.</p>
-        </article>
-        <article class="flyer flyer--green">
-          <p class="flyer__date">Aujourd'hui</p>
-          <p>Il brouille les clichés en télescopant culture africaine de la récupération et culture pop, en détournant les logos du luxe et de la street culture.</p>
-        </article>
+        <div class="s2__bg" aria-hidden="true"></div>
+        <div class="s1__vinyl s2__vinyl" aria-hidden="true"><div class="s1__grooves"></div><div class="s1__label"></div></div>
+
+        <div class="beat c1"><p class="mid">Début des années 1980.<br>Londres est sous tension.</p></div>
+        <div class="beat c2"><p class="mid">Kentish Town.<br>Dans les sous-sols, il organise des soirées <em>sound system</em>.</p></div>
+        <div class="beat c3">
+          <p class="mid">Reggae, dub, hip-hop.<br>Ses amis viennent des communautés chinoise, indienne, africaine, caribéenne.</p>
+          <p class="sub">La musique devient un moyen d'exister.</p>
+        </div>
+        <div class="beat c4"><p class="mid">Une boutique à Camden, puis à Covent Garden.<br>Il coud des vêtements. Il photographie, en autodidacte.</p></div>
+        <div class="beat c5">
+          <h2 class="s2__name"><span class="s2__a">Andy W</span><span class="s2__swap"><span class="s2__old">arhol</span><span class="s2__new">ahloo</span></span></h2>
+          <p class="sub">Son ami Rachid Taha le surnomme ainsi. <em>Andi walou</em> : je n'ai rien du tout.</p>
+        </div>
+        <div class="beat c6"><p class="mid">Au début des années 1990, un disque de Hassan Hakmoun<br>lui rend la musique gnawa de son enfance.</p></div>
       </div>
     </section>
 
@@ -111,6 +141,7 @@
           <li><b>Machines</b><span>Les basses d'Acid Arab entrent dans la transe.</span></li>
         </ul>
         <div class="s4__crate">
+          <img src="assets/img/billie-eilish.jpg" alt="Hassan Hajjaj, Billie Eilish, 2019/1440.">
           <img src="assets/img/amadou-mariam.jpg" alt="Hassan Hajjaj, Amadou et Mariam, 2017/1438.">
           <img src="assets/img/souad-massi.jpg" alt="Hassan Hajjaj, Souad Massi, 2018/1440.">
           <img src="assets/img/caravane.jpg" alt="Hassan Hajjaj, Caravane [Helen Epega alias The Venus Bushfires], 2011/1432.">
@@ -140,7 +171,7 @@
 
   <footer class="credits">
     <p><b>Projet étudiant, usage strictement pédagogique.</b> Workshop storyscrolling LISAA, décembre 2026. Ce site n'est pas un site officiel de la Philharmonie de Paris.</p>
-    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
+    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Citations de Hassan Hajjaj sur Londres : <cite>London Burning</cite> (Thames &amp; Hudson), traduction des étudiants. Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
   </footer>
 
   <script src="js/vendor/gsap.min.js"></script>

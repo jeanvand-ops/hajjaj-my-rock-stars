@@ -38,24 +38,111 @@ document.querySelectorAll("[data-scene]").forEach((scene) => {
   });
 });
 
-/* ---------- Scène 1 : le disque tourne, puis s'ouvre sur le portrait ---------- */
-if (!reduce) {
-  gsap.timeline({ scrollTrigger: { trigger: ".s1", start: "top top", end: "bottom bottom", scrub: 1 } })
-    .to(".s1__vinyl", { rotation: 720, ease: "none", duration: 2 })
-    .to(".s1__title", { opacity: 0, y: -40, duration: .5 }, 0.6)
-    .to(".s1__vinyl", { scale: 3, opacity: 0, duration: 1 }, 2)
-    .to(".s1__full", { opacity: 1, duration: 1 }, 2.3);
-} else {
-  gsap.set(".s1__full", { opacity: 1 }); gsap.set(".s1__vinyl", { display: "none" });
+/* ---------- Mode sonore : le son suit le récit ----------
+   larache = guembri lointain, pulse = battement sourd, none = silence, full = sound system */
+let mode = "larache";
+const setMode = (m) => { mode = m; };
+
+/* Petit utilitaire : un « beat » de texte apparaît puis disparaît dans une timeline */
+function beat(tl, sel, at, hold = 1, fade = .3) {
+  tl.fromTo(sel, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: fade }, at)
+    .to(sel, { opacity: 0, y: -30, duration: fade }, at + fade + hold);
 }
 
-/* ---------- Scène 2 : Andy Warhol → Andy Wahloo ---------- */
-gsap.timeline({ scrollTrigger: { trigger: ".s2", start: "top 60%", end: "top top", scrub: 1 } })
-  .to(".s2__old", { yPercent: -100 })
-  .to(".s2__new", { yPercent: -100 }, "<")
-  .to(".s2__def", { opacity: 1 });
-gsap.utils.toArray(".flyer").forEach((f) => {
-  gsap.from(f, { scrollTrigger: { trigger: f, start: "top 85%", end: "top 50%", scrub: 1 }, y: 120, opacity: 0, rotation: reduce ? 0 : -12 });
+const cans = gsap.utils.toArray(".can");
+const hero = cans[0];
+const cansBox = document.getElementById("cans");
+
+/* ---------- Scène 1 : Andi walou, l'exil ---------- */
+const s1 = gsap.timeline({
+  defaults: { ease: "none" },
+  scrollTrigger: {
+    trigger: ".s1", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
+    onUpdate(self) {
+      const t = self.progress * s1.duration();
+      setMode(t < 2.5 ? "larache" : t < 4.3 ? "pulse" : t < 8 ? "none" : "pulse");
+    }
+  }
+});
+s1.to(".b1", { opacity: 0, y: -30, duration: .3 }, .6)
+  // Larache
+  .to(".s1__larache", { opacity: 1, duration: .4 }, 1);
+beat(s1, ".b2", 1.2, .8);
+s1.to(".s1__larache img", { filter: "sepia(1) saturate(0) contrast(.8)", scale: .92, duration: 1 }, 1.4)
+  .to(".s1__larache", { opacity: 0, duration: .2 }, 2.5)
+  // Londres, la canette roule
+  .to(".s1__london", { opacity: 1, duration: .15 }, 2.5)
+  .fromTo(hero, { opacity: 1, x: "-60vw", rotation: -720 }, { x: 0, rotation: 0, duration: 1.2, ease: "power2.out" }, 2.6);
+beat(s1, ".b3", 2.8, 1);
+// Le racisme : noir total, les mots tombent un par un, scroll long
+s1.to(".s1__london", { opacity: 0, duration: .2 }, 4.3)
+  .set(".b4", { opacity: 1 }, 4.4);
+gsap.utils.toArray(".b4 .hard span").forEach((w, i) => {
+  s1.fromTo(w, { opacity: 0, y: -80 }, { opacity: 1, y: 0, duration: .25, ease: "power4.in" }, 4.5 + i * .7);
+});
+s1.to(hero, { x: "4vw", rotation: 25, duration: .15 }, 5.9)          // un coup
+  .to(".b4", { opacity: 0, duration: .3 }, 7.4);
+beat(s1, ".b5", 7.8, .8);
+// La canette écrasée
+s1.to(hero, { scaleY: .62, scaleX: 1.1, skewX: -10, rotation: 90, x: 0, "--can-body": "#555", "--can-band": "#444", duration: .4, ease: "power4.in", transformOrigin: "50% 100%" }, 8.8);
+beat(s1, ".b6", 9, .9);
+s1.to({}, { duration: .4 }); // respiration
+
+/* ---------- Scène 2 : la tribu, puis Andy Wahloo ---------- */
+const rowX = (i) => (i - 3) * (window.innerWidth < 860 ? 40 : 58);
+const others = cans.slice(1);
+const s2tl = gsap.timeline({
+  defaults: { ease: "none" },
+  scrollTrigger: {
+    trigger: ".s2", start: "top top", end: "bottom bottom", scrub: reduce ? true : 1,
+    onUpdate(self) {
+      const t = self.progress * s2tl.duration();
+      setMode(t < 1.4 ? "pulse" : "full");
+      cansBox.classList.toggle("is-beat", t > 1.4 && t < 9);
+    }
+  }
+});
+s2tl.to(".s2__bg", { opacity: 1, duration: 1.5 }, 0);
+beat(s2tl, ".c1", .2, .8);
+// la canette est ramassée, elle se redresse
+s2tl.to(hero, { scaleY: 1, scaleX: 1, skewX: 0, rotation: 0, y: -40, duration: .8, ease: "power2.out" }, .6)
+  .to(hero, { y: 0, duration: .3 }, 1.4)
+  // le sous-sol s'allume : vinyle, premières canettes, premier rouge
+  .to(".s2__vinyl", { opacity: .55, duration: .5 }, 1.5)
+  .to(".s2__vinyl", { rotation: 1080, duration: 7.5 }, 1.5)
+  .to(hero, { "--can-body": "#e5322d", "--can-band": "#b51f1b", "--can-top": "#d9d9d9", duration: .4 }, 1.7);
+beat(s2tl, ".c2", 1.6, 1);
+others.slice(0, 3).forEach((c, i) => {
+  s2tl.fromTo(c, { opacity: 0, x: (i % 2 ? 1 : -1) * 400, y: 0 }, { opacity: 1, x: (i % 2 ? 1 : -1) * (60 + i * 30), duration: .5, ease: "power2.out" }, 2 + i * .2);
+});
+beat(s2tl, ".c3", 3.1, 1);
+const tribe = ["#1d4fd8", "#1fa64a", "#f06ba8"];
+others.slice(3).forEach((c, i) => {
+  s2tl.fromTo(c, { opacity: 0, y: 200 }, { opacity: 1, y: 0, x: (i - 1) * 140, "--can-body": tribe[i], duration: .5, ease: "back.out(1.6)" }, 3.3 + i * .2);
+});
+others.slice(0, 3).forEach((c, i) => {
+  s2tl.to(c, { "--can-body": ["#ffd22e", "#1d4fd8", "#1fa64a"][i], duration: .3 }, 3.5 + i * .1);
+});
+beat(s2tl, ".c4", 4.6, 1);
+// étiquettes détournées : les bandes changent de couleur
+cans.forEach((c, i) => s2tl.to(c, { "--can-band": i % 2 ? "#fff" : "#0d0d0f", duration: .3 }, 4.8 + i * .08));
+// Andy Warhol → Andy Wahloo, les canettes s'alignent
+s2tl.fromTo(".c5", { opacity: 0 }, { opacity: 1, duration: .3 }, 6.1)
+  .to(".s2__old", { yPercent: -100, duration: .5 }, 6.6)
+  .to(".s2__new", { yPercent: -100, duration: .5 }, 6.6);
+cans.forEach((c, i) => s2tl.to(c, { x: rowX(i), y: 0, rotation: 0, duration: .5, ease: "power2.inOut" }, 6.6));
+s2tl.to(".c5", { opacity: 0, duration: .3 }, 7.6);
+// le gnawa revient : couleurs des esprits
+beat(s2tl, ".c6", 7.9, 1);
+const gnawa = ["#1d4fd8", "#1fa64a", "#111", "#e5322d", "#ffd22e", "#8e5bd8", "#1d4fd8"];
+cans.forEach((c, i) => s2tl.to(c, { "--can-body": gnawa[i], "--can-band": "#f6efe3", duration: .4 }, 8.1 + i * .06));
+s2tl.to(".s2__vinyl", { opacity: 0, duration: .5 }, 8.6)
+  .to(cans, { y: -30, opacity: 0, stagger: .05, duration: .4 }, 9.2);
+
+/* Bouton d'entrée : lance le son et avance d'un écran */
+document.getElementById("enter").addEventListener("click", () => {
+  if (btn.getAttribute("aria-pressed") !== "true") btn.click();
+  window.scrollTo({ top: window.innerHeight * 1.4, behavior: reduce ? "auto" : "smooth" });
 });
 
 /* ---------- Scène 3 : anatomie, 4 faders = 4 couches ---------- */
@@ -135,9 +222,15 @@ function schedule() {
   const sixteenth = 60 / bpm / 4;
   while (nextBeat < ctx.currentTime + 0.1) {
     const step = beatCount % 16;
-    if (step % 4 === 0) hit(nextBeat, 120, 0.35, "sine", 0.7);                      // tbel / kick
-    if ([0, 3, 4, 7, 8, 11, 12, 15].includes(step)) noise(nextBeat, 0.05, step % 4 === 3 ? 0.2 : 0.1); // qraqeb (ternaire approx.)
-    if (layers >= 3 && step % 8 === 6) hit(nextBeat, 98, 0.4, "triangle", 0.25);     // guembri
+    if (mode === "larache") {                                                         // guembri lointain
+      if (step === 0 || step === 6) hit(nextBeat, [98, 110, 131, 87][(beatCount >> 4) % 4], 0.9, "triangle", 0.18);
+    } else if (mode === "pulse") {                                                    // battement sourd
+      if (step === 0) hit(nextBeat, 70, 0.6, "sine", 0.45);
+    } else if (mode === "full") {
+      if (step % 4 === 0) hit(nextBeat, 120, 0.35, "sine", 0.7);                      // tbel / kick
+      if ([0, 3, 4, 7, 8, 11, 12, 15].includes(step)) noise(nextBeat, 0.05, step % 4 === 3 ? 0.2 : 0.1); // qraqeb
+      if (layers >= 3 && step % 8 === 6) hit(nextBeat, 98, 0.4, "triangle", 0.25);   // guembri
+    }                                                                                 // none : silence
     nextBeat += sixteenth; beatCount++;
   }
 }
