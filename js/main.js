@@ -138,7 +138,7 @@ const t3 = tl("#anatomie", { onUpdate(self) {
   setStep(s); photo.classList.toggle("is-open", p > .27);
 } });
 show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .09, ease: "power2.out" }, .1)
+t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .08, ease: "power2.out" }, .13)
   .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .06 }, .25)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
