@@ -37,7 +37,7 @@ const KEYS = [
   ["#anatomie", .16, { deploy: 1, tex: 2, wave: .55 }],
   ["#anatomie", 1,   { wave: .55 }],
   ["#galerie", 0,    { tex: 2 }],
-  ...W.flatMap((c, i) => [["#galerie", c - .065, { tex: 3 + i }], ["#galerie", c + .065, { tex: 3 + i }]]),
+  ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
   ["#galerie", 1,    { tex: 7, deploy: 1 }],
   ["#acid-arab", .03,{ deploy: 1, tex: 7, gx: 0, beat: 0 }],
   ["#acid-arab", .18,{ deploy: 0, tex: 8, wave: 0 }],
@@ -75,14 +75,14 @@ Object.assign(G, target(scrollY));
 gsap.ticker.add((time, dtms) => {
   const dt = Math.min(dtms / 1000, .05), y = lenis ? lenis.animatedScroll : scrollY;
   const T = target(y), k = reduce ? 1 : 1 - Math.exp(-dt * 5);
-  for (const p in DEF) G[p] += (T[p] - G[p]) * k;
+  for (const p in DEF) G[p] += (T[p] - G[p]) * (p === "tex" && !reduce ? 1 - Math.exp(-dt * 1.6) : k);   // les couleurs changent lentement
   G.scroll = y;
   const v = lenis ? Math.abs(lenis.velocity) : 0;
   G.speed += (Math.min(v / 40, 2.5) - G.speed) * .08;
   // la création d'Acid Arab bat à environ 120 BPM : le tissu respire avec elle
   dusk.style.opacity = G.dark.toFixed(3);
   document.body.classList.toggle("is-dark", G.dark > .5);
-  if (G.beat > .01) G.beatPulse = Math.pow(1 - ((time * 2) % 1), 3);
+  if (G.beat > .01) G.beatPulse = Math.pow(Math.sin(Math.PI * ((time * 2) % 1)), 4);   // pulsation douce, sans saut à chaque temps
 });
 
 /* ---------- Repères : chapitre actif, pourcentage, nuit ---------- */

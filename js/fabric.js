@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads } from "./patterns.js?v=v14";
+import { FABRICS, threads, grain } from "./patterns.js?v=v15";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -32,15 +32,15 @@ function studio() {
 }
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(studio(), 0.02).texture;
-scene.environmentIntensity = .45;
-const key = new THREE.DirectionalLight(0xffd6a6, 3.2); key.position.set(-7, 9, 12);
+scene.environmentIntensity = .34;
+const key = new THREE.DirectionalLight(0xffd6a6, 3.8); key.position.set(-7, 9, 12);
 key.castShadow = true; key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -18, right: 18, top: 16, bottom: -16, near: 1, far: 50 });
 key.shadow.bias = -.0004; key.shadow.normalBias = .06; key.shadow.radius = 6;
 scene.add(key);
 const fill = new THREE.DirectionalLight(0xbcc9ff, .3); fill.position.set(8, -3, 6); scene.add(fill);
 const rim = new THREE.DirectionalLight(0xffa860, 1.6); rim.position.set(4, 6, -10); scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a2c18, .35));
+scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a2c18, .2));
 
 /* Les motifs */
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -50,7 +50,8 @@ for (const [k, f] of Object.entries(FABRICS)) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso);
   TEX[k] = t;
 }
-const nrm = new THREE.CanvasTexture(threads()); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(70, 150); nrm.anisotropy = Math.min(8, maxAniso);
+const nrm = new THREE.CanvasTexture(threads()); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(16, 44); nrm.anisotropy = Math.min(8, maxAniso);
+const grn = new THREE.CanvasTexture(grain()); grn.wrapS = grn.wrapT = THREE.RepeatWrapping; grn.anisotropy = Math.min(8, maxAniso);
 
 const NOISE = /* glsl */`
 vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
@@ -98,7 +99,7 @@ vec3 ribbon(vec2 q) {
 vec3 flatP(vec2 q) {
   float x = q.x * uFlat.x, y = (q.y - .5) * uFlat.y;
   float z = uWave * (snoise(vec3(x * .08, y * .1, uTime * .15)) * 1.2 + sin(x * .9 + y * .25 + uTime * .8) * .12);
-  z += uBump * exp(-pow(x - uSweep * uFlat.x * .5, 2.0) * .12) * 1.6;
+  z += uBump * exp(-pow(x - uSweep * uFlat.x * .4, 2.0) * .12) * .7;
   return vec3(x, y, z);
 }
 vec3 clothP(vec2 q) {
@@ -118,12 +119,12 @@ const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uDeploy: { value: 0 }, uWave: { value: 0 }, uSweep: { value: -2 }, uBump: { value: 0 }, uBeat: { value: 0 }, uCell: { value: 3.4 },
   uFlat: { value: new THREE.Vector2(27, 16) }, uPos: { value: new THREE.Vector3() },
-  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }
+  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
 };
 const geo = new THREE.PlaneGeometry(1, 1, mobile ? 64 : 128, mobile ? 360 : 720);
 geo.translate(0, .5, 0);
-const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, metalness: 0, sheen: .6, sheenRoughness: .45, sheenColor: new THREE.Color(0xfff0dc),
-  specularIntensity: .7, normalMap: nrm, normalScale: new THREE.Vector2(.22, .22), side: THREE.DoubleSide });
+const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
+  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide });
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vEdge;\n" + sh.vertexShader
@@ -131,18 +132,34 @@ mat.onBeforeCompile = (sh) => {
       float d = dvOf(q.y);
       vPat = vec2(q.x * mix(uWid, uFlat.x, d), q.y * mix(uLen, uFlat.y, d)) / uCell;
       float coord = mix(q.y * 2. - 1., q.x * 2., d);
-      vMix = smoothstep(uSweep + .12, uSweep - .12, coord);
+      vMix = smoothstep(uSweep + .55, uSweep - .55, coord);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
-      vCav = (hl + hr - 2.0 * h0) * 30.0 * (1.0 - d);
+      vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - d);
       vEdge = abs(q.x);`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB;\nvarying vec2 vPat; varying float vMix, vCav, vEdge;\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb;\nvarying vec2 vPat; varying float vMix, vCav, vEdge;\nfloat embH;\n" + sh.fragmentShader
     .replace("#include <map_fragment>", `
       vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
+      embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));                          // le motif est brodé : il sort de la toile
       fab = pow(fab, vec3(2.2));
-      float cav = gl_FrontFacing ? vCav : -vCav;                  // creux des plis : un peu plus sombres
-      float ao = 1.0 - clamp(cav, 0.0, .45);
-      diffuseColor.rgb *= fab * ao * (1. - smoothstep(.48, .5, vEdge) * .3);`);
+      float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
+      float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
+      float ao = 1.0 - clamp(cav, 0.0, .62);
+      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. - smoothstep(.48, .5, vEdge) * .3);`)
+    .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      {
+        // relief de broderie : la pente du motif incline la normale (comme un jacquard)
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+        float bx = dFdx(embH) * uEmb, by = dFdy(embH) * uEmb;
+        vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+        float det = dot(sx, r1) * (gl_FrontFacing ? 1. : -1.);
+        normal = normalize(abs(det) * normal - sign(det) * (bx * r1 + by * r2));
+      }`)
+    .replace("#include <opaque_fragment>", `
+      // duvet : les fibres accrochent la lumière sur les bords, comme un velours
+      float fz = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
+      outgoingLight += diffuseColor.rgb * fz * .55 + vec3(1., .86, .66) * fz * .05;
+      #include <opaque_fragment>`);
 };
 // la même déformation pour la carte d'ombre : le tissu projette ses plis sur lui-même
 const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
@@ -197,7 +214,7 @@ renderer.setAnimationLoop(() => {
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;
   U.uTexA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]];
   U.uTexB.value = TEX[G.seq[Math.min(a + 1, G.seq.length - 1)]];
-  U.uSweep.value = -1.25 + f * 2.5;
+  U.uSweep.value = -1.6 + f * 3.2;
   U.uBump.value = Math.sin(Math.PI * f) * G.deploy;
   if (word) {
     const h = Math.max(0, Math.min(1, G.hero));

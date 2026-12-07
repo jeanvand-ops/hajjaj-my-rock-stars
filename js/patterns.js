@@ -127,12 +127,49 @@ export function gnawa() {
 }
 
 /* Carte de normales de la trame : fils fins en chaîne et en trame, pour que la lumière accroche le tissu */
+/* La matière : une toile tissée (fils qui passent dessus/dessous) et un grain bouclé,
+   en carte de hauteur. On en tire la carte de normales (relief) et un grain de couleur. */
+let _H = null;
+function weaveHeight() {
+  if (_H) return _H;
+  const N = 512, H = new Float32Array(N * N), C = 8;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const ix = Math.floor(x / C), iy = Math.floor(y / C), u = (x % C + .5) / C, v = (y % C + .5) / C;
+    const warp = Math.sin(Math.PI * u), weft = Math.sin(Math.PI * v), top = (ix + iy) & 1;
+    // le fil du dessus bombe au milieu de la case, celui du dessous plonge
+    const hw = Math.sqrt(warp) * (top ? 1 : .55) * (.75 + .25 * Math.sin(Math.PI * v));
+    const hf = Math.sqrt(weft) * (top ? .55 : 1) * (.75 + .25 * Math.sin(Math.PI * u));
+    H[y * N + x] = Math.max(hw, hf) * .7;
+  }
+  // grain bouclé : petites boucles de fil en relief, semées au hasard (tuile raccord)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) {
+    const cx = rnd() * N, cy = rnd() * N, r = 1.2 + rnd() * 2.6, amp = .25 + rnd() * .55;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d2 = (dx * dx + dy * dy) / (r * r); if (d2 > 1) continue;
+      const X = (Math.floor(cx) + dx + N) % N, Y = (Math.floor(cy) + dy + N) % N;
+      H[Y * N + X] += amp * (1 - d2) * (1 - d2);
+    }
+  }
+  let mx = 0; for (const h of H) mx = Math.max(mx, h);
+  for (let i = 0; i < H.length; i++) H[i] /= mx;
+  return (_H = { H, N });
+}
 export function threads() {
-  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
-  g.fillStyle = "rgb(128,128,255)"; g.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 4) { g.fillStyle = "rgb(128,168,240)"; g.fillRect(0, y, 256, 1); g.fillStyle = "rgb(128,92,240)"; g.fillRect(0, y + 2, 256, 1); }
-  for (let x = 0; x < 256; x += 8) { g.fillStyle = "rgba(170,128,240,.55)"; g.fillRect(x, 0, 1, 256); g.fillStyle = "rgba(88,128,240,.55)"; g.fillRect(x + 3, 0, 1, 256); }
-  return c;
+  const { H, N } = weaveHeight(), c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d"), img = g.createImageData(N, N), k = 3.2;
+  const at = (x, y) => H[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = -(at(x + 1, y) - at(x - 1, y)) * k, ny = (at(x, y + 1) - at(x, y - 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    img.data[i] = (nx / l * .5 + .5) * 255; img.data[i + 1] = (ny / l * .5 + .5) * 255; img.data[i + 2] = (1 / l * .5 + .5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+export function grain() {
+  const { H, N } = weaveHeight(), c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d"), img = g.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { const v = H[i] * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0); return c;
 }
 
 /* La garde-robe du site */
