@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v59";
+import { FABRICS, threads, grain } from "./patterns.js?v=v60";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -486,7 +486,7 @@ const BITS = [];
           vec2 P = vQ * uSz;
           float dl = min(P.x, uSz.x - P.x), de = min(P.y, uSz.y - P.y);
           // lisières effilochées, irrégulières
-          float edgeW = .05 + .09 * fbm(vec2(P.y * 1.3, uSeed * 9.));
+          float edgeW = .025 + .04 * fbm(vec2(P.y * 1.3, uSeed * 9.));
           if (dl < edgeW) {
             float tt = P.y * 26., id = floor(tt), hh = h1(id);
             bool th = fract(tt) < .42 && (1. - dl / edgeW) < .22 + hh * hh * .8;
@@ -494,7 +494,7 @@ const BITS = [];
           }
           // franges aux deux bouts
           float bottom = P.y < uSz.y * .5 ? 1. : 0.;
-          float fr = mix(.18, .4, bottom) * (.7 + .6 * fbm(vec2(P.x * 2.6, uSeed * 5. + bottom)));
+          float fr = mix(.06, .12, bottom) * (.7 + .6 * fbm(vec2(P.x * 2.6, uSeed * 5. + bottom)));
           if (de < fr) {
             float tt = P.x * 28., id = floor(tt), hh = h1(id + bottom * 50.);
             float len = fr * (.35 + .65 * hh * hh) + .05 * sin(P.x * 7.);
@@ -538,7 +538,7 @@ function updateBits(t) {
     const dist = camera.position.z - d.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
     // il sort du bas et remonte tout le long de la partie 1
     const q = Math.max(0, Math.min(1.2, (p - .2 - d.delay * .6) / (.8 - d.delay * .3))) * d.speed;
-    const y0 = -vh / 2 - d.L - .5 + Math.min(1, q) * (d.L + .5 + vh * .22) + Math.max(0, q - 1) * vh;
+    const y0 = vh / 2 + .5 - Math.min(1, q) * (d.L * .75 + .5 + vh * .2) - Math.max(0, q - 1) * vh;
     const lim = (minX / innerWidth - .5) * vw + d.W * .75 + .6;
     const x0 = Math.max((d.fx - .5) * vw, lim);
     b.position.set(x0, y0, d.z);
@@ -547,11 +547,15 @@ function updateBits(t) {
     for (let k = 0, n = pos.count; k < n; k++) {
       const uu = base[k * 2], v = base[k * 2 + 1], s = v * d.L;
       const free = .55 + .45 * v;
-      const cx = 1.15 * Math.sin(s * .42 - T * 1.0 + d.ph) * free + .3 * Math.sin(s * .95 - T * 1.6 + 1.3);
-      const cz = .7 * Math.sin(s * .5 - T * 1.2 + .7 + d.ph);
-      const th = 1.5 * Math.sin(s * .36 - T * .85 + d.ph) + .45 * Math.sin(s * .8 - T * 1.7);
-      const flut = .22 * Math.sin(uu * 6 + s * 1.3 - T * 2.4) * (Math.abs(uu) * 2);
-      const w = uu * d.W * (.8 + .2 * Math.cos(s * .6 - T)), ct = Math.cos(th), st = Math.sin(th);
+      const cx = 1.15 * Math.sin(s * .42 + T * 1.0 + d.ph) * free + .3 * Math.sin(s * .95 + T * 1.6 + 1.3);
+      const cz = .7 * Math.sin(s * .5 + T * 1.2 + .7 + d.ph);
+      const th = 1.5 * Math.sin(s * .36 + T * .85 + d.ph) + .45 * Math.sin(s * .8 + T * 1.7);
+      const flut = .22 * Math.sin(uu * 6 + s * 1.3 + T * 2.4) * (Math.abs(uu) * 2);
+      // forme libre : les bouts s'effilent en pointe irrégulière, la largeur se pince et s'élargit le long du ruban
+      const endB = Math.min(1, v / .16), endT = Math.min(1, (1 - v) / .2);
+      const tip = Math.sqrt(Math.min(endB, endT)) * (.7 + .3 * Math.sin(uu * 5 + d.ph));
+      const pinch = .55 + .45 * Math.abs(Math.sin(s * .31 + T * .6 + d.ph)) + .12 * Math.sin(s * 1.1 + d.ph * 3);
+      const w = (uu + .18 * (1 - tip) * Math.sin(s * .8 + d.ph)) * d.W * pinch * Math.max(.06, tip), ct = Math.cos(th), st = Math.sin(th);
       pos.setXYZ(k, cx + w * ct, s + .3 * Math.sin(uu * 3. + s * .5 - T), cz + w * st + flut);
       // ombrage cinéma : le pan s'assombrit fort quand il se présente de profil et dans les creux
       const face = Math.abs(ct), trough = .5 + .5 * Math.sin(s * .5 - T * 1.2 + .7 + d.ph + 1.4);
