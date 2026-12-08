@@ -87,7 +87,10 @@ gsap.ticker.add((time, dtms) => {
   // la création d'Acid Arab bat à environ 120 BPM : le tissu respire avec elle
   dusk.style.opacity = G.dark.toFixed(3);
   document.body.classList.toggle("is-dark", G.dark > .5);
-  if (G.beat > .01) G.beatPulse = Math.pow(Math.sin(Math.PI * ((time * 2) % 1)), 4);   // pulsation douce, sans saut à chaque temps
+  // son activé : tout le site bat avec la musique, comme au chapitre 4
+  G.snd = (G.snd || 0) + ((musicOn ? 1 : 0) - (G.snd || 0)) * (1 - Math.exp(-dt * 2));
+  G.pulse = Math.max(G.beat, G.snd);
+  if (G.pulse > .01) G.beatPulse = Math.pow(Math.sin(Math.PI * ((time * 2) % 1)), 4);   // pulsation douce, sans saut à chaque temps
 });
 
 /* ---------- Repères : chapitre actif, pourcentage, nuit ---------- */
@@ -347,6 +350,7 @@ function syncMusic() {
   const OBJ = "img, video, iframe, .info, .plate__lab, figcaption, .ana__head h2, .ana__head .label, .gal__label, .ana__photo, .say, .col, .btn, .work";
   let on = false, offAt = 0;
   const check = () => {
+    if (G.dark > .5) { if (on) { on = false; document.body.classList.remove("hdr-panel"); } return; }   // pas de fond sur l'accueil
     let hit = !!window.__hdrGL;
     if (!hit) {
       const H = hdr.offsetHeight;

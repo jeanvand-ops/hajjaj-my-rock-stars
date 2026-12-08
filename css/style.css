@@ -272,7 +272,7 @@ body.no-gl .hero__sub { text-shadow: 0 2px 24px rgba(0,0,0,.6); }
 }
 @media (min-width: 861px) { .hot::after { display: none; } }
 /* En-tête : fond crème translucide (celui du panneau des infos, un peu plus léger) quand le texte chevauche un objet */
-.hdr::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(248,241,230,.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+.hdr::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(248,241,230,.5); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   box-shadow: 0 14px 40px rgba(60,30,10,.12); opacity: 0; transition: opacity .45s ease; pointer-events: none; }
 body.hdr-panel .hdr { mix-blend-mode: normal; color: var(--ink); }
 body.hdr-panel .hdr::before { opacity: 1; }
@@ -286,3 +286,5 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
   .plate__lab b span { color: var(--night); font-weight: 600; }
 }
 .ana__date { font-size: .22em; vertical-align: baseline; margin-left: .7em; }
+/* Keziah : plus de points blancs et orange sur la photo, seuls les traits de la planche restent */
+.hot { display: none !important; }

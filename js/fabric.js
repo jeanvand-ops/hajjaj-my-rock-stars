@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v38";
+import { FABRICS, threads, grain } from "./patterns.js?v=v39";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -90,7 +90,7 @@ float relief(vec2 q) {
 
   float edge = smoothstep(.28, .5, abs(u));
   float flutter = snoise(vec3(u * 3.0, s * .5 - t * .7 - uPhase, t * .5)) * edge;
-  return uAmp * (big * 1.15 + f * (.32 + .18 * big) * (1.0 + uBeat * .8) + flutter * .55);
+  return uAmp * (big * 1.15 + f * (.32 + .18 * big) * (1.0 + uBeat * 1.05) + flutter * .55);
 }
 // la grande étoffe : une longue S qui défile vers le haut quand on descend ; uWrap l'enroule en vortex vers la caméra
 vec3 ribbon(vec2 q) {
@@ -409,7 +409,7 @@ renderer.setAnimationLoop(() => {
   U.uFlow.value = G.scroll * (mobile ? .002 : .003);
   cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear));
   cloth.position.y = .9 * Math.sin(G.scroll * .0003 + 1.) * (1 - Math.min(1, G.tear));
-  U.uAmp.value = G.amp; U.uBeat.value = G.beat * (G.beatPulse || 0);
+  U.uAmp.value = G.amp; U.uBeat.value = (G.pulse ?? G.beat) * (G.beatPulse || 0);
   cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
   U.uWrap.value = G.wrap; U.uTear.value = G.tear; U.uJoin.value = Math.max(0, Math.min(1, G.join || 0));
