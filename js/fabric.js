@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v34";
+import { FABRICS, threads, grain } from "./patterns.js?v=v35";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -264,9 +264,9 @@ cloth.customDepthMaterial = depthMat; cloth.castShadow = cloth.receiveShadow = t
 scene.add(cloth);
 // accueil : le mot est dessiné par-dessus l'étoffe ; puis l'étoffe est redessinée par-dessus le mot, mais seulement
 // dans des zones choisies (la boucle des J, la barre du A) : elle passe dessous, dessus, sans jamais déformer ni traverser
-const UF = { uFrontTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uFR: { value: new THREE.Vector4(0, 0, 1, 1) } }; window.__UF = UF;
+const UF = { uFrontTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uFR: { value: new THREE.Vector4(0, 0, 1, 1) } };
 const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
-  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });   // transparent : dessiné après le mot (renderOrder)
+  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false });
 frontMat.onBeforeCompile = (sh) => {
   mat.onBeforeCompile(sh); Object.assign(sh.uniforms, UF);
   sh.fragmentShader = "uniform sampler2D uFrontTex; uniform vec4 uFR;\n" + sh.fragmentShader.replace("void main() {", `void main() {
@@ -276,7 +276,7 @@ frontMat.onBeforeCompile = (sh) => {
 frontMat.customProgramCacheKey = () => "front";
 const clothFront = new THREE.Mesh(geo, frontMat);
 clothFront.renderOrder = 11; clothFront.frustumCulled = false; clothFront.receiveShadow = true; clothFront.visible = false;
-scene.add(clothFront); window.__front = clothFront;
+scene.add(clothFront);
 
 /* Ombres des œuvres et des cartes (HTML) sur les bandes : des plans invisibles qui ne font que porter l'ombre */
 const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -326,7 +326,7 @@ async function makeWord() {
   L.forEach((ch) => { xs.push(x); g.fillText(ch, x, 640); x += g.measureText(ch).width + gap; });
   // carte des côtés : noir = l'étoffe passe derrière la lettre ; blanc = elle passe devant, mais seulement sur une partie
   // de la lettre (la boucle du J, la barre du A et du H), pour que le titre reste toujours lisible
-  const FRONT = { H: [0, 0], A: [.56, .74], J: [0, 0] };          // seule la barre des A passe sous l'étoffe ; les J restent toujours devant
+  const FRONT = { H: [.42, .6], A: [.56, .74], J: [.66, 1.02] };
   const lc = document.createElement("canvas"); lc.width = 512; lc.height = 150;
   const lg = lc.getContext("2d"); lg.textAlign = "left"; lg.textBaseline = "middle"; lg.font = `400 ${fs / 8}px "Anton", Impact, sans-serif`;
   lg.fillStyle = "#000"; lg.strokeStyle = "#000"; lg.lineWidth = 8;
@@ -392,8 +392,7 @@ renderer.setAnimationLoop(() => {
   cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear));
   cloth.position.y = .9 * Math.sin(G.scroll * .0003 + 1.) * (1 - Math.min(1, G.tear));
   U.uAmp.value = G.amp; U.uBeat.value = G.beat * (G.beatPulse || 0);
-  // à l'accueil, l'étoffe court presque à l'horizontale à travers le mot : sous les J, sur la barre des deux A
-  cloth.rotation.z = -(.62 + .98 * Math.max(0, Math.min(1, G.hero))) * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
+  cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
   U.uWrap.value = G.wrap; U.uTear.value = G.tear; U.uJoin.value = Math.max(0, Math.min(1, G.join || 0));
   key.shadow.intensity = 1 - .5 * Math.min(1, G.tear);   // sur les bandes : des ombres légères, le tissu reste clair
