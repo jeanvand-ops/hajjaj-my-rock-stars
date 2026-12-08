@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v36";
+import { FABRICS, threads, grain } from "./patterns.js?v=v37";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -159,6 +159,23 @@ const NORMAL_CODE = `
   vec3 P = clothP(q), Pu = clothP(q + vec2(e, 0.)), Pv = clothP(q + vec2(0., e * .5));
   vec3 objectNormal = normalize(cross(Pu - P, Pv - P));
 `;
+// tissage toile grossier (essai « Woven Between ») : WN fils par motif, WB force du relief
+const WEAVE = /* glsl */`
+const float WN = 28., WB = .9;
+float hsh(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+float weave(vec2 f, vec2 c, out float h) {
+  bool warp = mod(c.x + c.y, 2.) < 1.;            // une fois la chaîne dessus, une fois la trame
+  float a = warp ? f.x : f.y, b = warp ? f.y : f.x;
+  float prof = sqrt(max(0., 1. - pow(abs(a) * 2.25, 2.)));      // section ronde du fil
+  float dip = .78 + .22 * cos(b * 3.14159);                     // il plonge sous le fil voisin
+  float tw = .5 + .5 * sin((b * 2.6 + a * 1.4) * 6.2832 + hsh(c) * 6.);   // torsion des fibres
+  h = prof * dip * (.9 + .1 * tw);
+  float gap = smoothstep(.0, .35, prof);                         // l'espace entre deux fils, dans l'ombre
+  float n = hsh(c), line = hsh(vec2(warp ? c.x : c.y, warp ? 7. : 3.));
+  float heather = .9 + .12 * n + .1 * (line - .5);             // fils chinés : chaque fil a sa nuance
+  return mix(.42, 1., gap) * heather * (warp ? .94 : 1.04) * (.93 + .1 * tw);
+}
+`;
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
@@ -191,8 +208,8 @@ function mergeGeometries(list) {
   out.setIndex(idx); return out;
 }
 const geo = mergeGeometries(parts);
-const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
-  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide });
+const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .86, metalness: 0, sheen: .35, sheenRoughness: .7, sheenColor: new THREE.Color(0xffe2bd),
+  specularIntensity: .18, normalMap: nrm, normalScale: new THREE.Vector2(.28, .28), side: THREE.DoubleSide });
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\n" + sh.vertexShader
@@ -204,23 +221,23 @@ mat.onBeforeCompile = (sh) => {
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
       vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH;\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH, wvH, wvA;\n" + WEAVE + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
       float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
       float dEdge = vT > .02 ? min(dg, dl) : dg;
-      float FW = .3, e01 = dEdge / FW, fray = 0.;
+      float FW = .46, e01 = dEdge / FW, fray = 0.;
       if (e01 < 1.) {
         float side = vT > .02 && dl < dg ? sign(vUL) : sign(vU);
         // lisière irrégulière, ondulée par grappes
         float base = .58 + .14 * sin(vS * 1.7 + side * 2.) * sin(vS * 4.3) + .06 * sin(vS * 19. + side);
         // fils de trame libres : fins, serrés, de longueurs inégales par grappes, qui ondulent et se courbent
         float bend = .5 * (1. - e01) * (1. - e01) * sin(vS * 3. + uTime * 1.1 + side) + .12 * sin(e01 * 9. + vS * 7.);
-        float tt = (vS + bend * .25) * 26. + side * 31.7, id = floor(tt);
+        float tt = (vS + bend * .25 + .035 * sin(e01 * 17. + vS * 5.)) * 17. + side * 31.7, id = floor(tt);
         float h = fract(sin(id * 12.9898 + side * 78.233) * 43758.5453);
         float cl = .5 + .5 * sin(vS * 1.3 + side * 5.);          // certaines zones s'effilochent plus que d'autres
-        float len = .08 + h * h * (.35 + .55 * cl);
-        bool thread = fract(tt) < .26 && (1. - e01) < len;
+        float len = .12 + h * h * (.4 + .5 * cl);
+        bool thread = fract(tt) < .36 && (1. - e01) < len;
         // quelques longs fils isolés
         float id2 = floor(vS * 2.2 + side * 9.), h2 = fract(sin(id2 * 91.7 + side) * 4375.5);
         bool loose = h2 > .82 && abs(fract(vS * 2.2 + side * 9. + bend * .4) - .5) < .02 && e01 > .02;
@@ -229,15 +246,20 @@ mat.onBeforeCompile = (sh) => {
       }
 `)
     .replace("#include <map_fragment>", `
-      vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
+      // tissage grossier : chaque croisement de fils prend une seule couleur du motif (comme un pixel), fils chinés
+      vec2 wv = vPat * WN, wc = floor(wv), wf = fract(wv) - .5;
+      vec2 pc = (wc + .5) / WN, gx = dFdx(vPat), gy = dFdy(vPat);
+      wvA = 1. - smoothstep(.22, .55, max(length(dFdx(wv)), length(dFdy(wv))));   // loin : on lisse pour éviter le moiré
+      vec3 fab = mix(textureGrad(uTexA, mix(vPat, pc, wvA), gx, gy).rgb, textureGrad(uTexB, mix(vPat, pc, wvA), gx, gy).rgb, vMix);
+      float wvC = weave(wf, wc, wvH);
       embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));   // le motif est brodé : il sort de la toile
-      fab = pow(fab, vec3(2.2));
+      fab = pow(fab, vec3(2.2)) * mix(1., wvC, wvA);
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
       float ao = 1.0 - clamp(cav, 0.0, .62);
       diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + .22 * vT);   // les bandes, plus à plat, restent claires
       // les fils libres sont plus pâles, comme la trame qui se défait
-      if (fray > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .6) * 1.35 + .03, smoothstep(.3, 1., fray) * .55);`)
+      if (fray > 0.) diffuseColor.rgb *= 1. + .25 * smoothstep(.3, 1., fray);   // les fils libres gardent la couleur de l'étoffe`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       {
         // relief de broderie : la pente du motif incline la normale (comme un jacquard)
@@ -246,11 +268,14 @@ mat.onBeforeCompile = (sh) => {
         vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
         float det = dot(sx, r1) * (gl_FrontFacing ? 1. : -1.);
         normal = normalize(abs(det) * normal - sign(det) * (bx * r1 + by * r2));
+        // relief des fils : chaque croisement est bombé
+        float wx = clamp(dFdx(wvH), -.45, .45) * wvA * WB, wy = clamp(dFdy(wvH), -.45, .45) * wvA * WB;
+        normal = normalize(abs(det) * normal - sign(det) * (wx * r1 + wy * r2));
       }`)
     .replace("#include <opaque_fragment>", `
       // duvet : les fibres accrochent la lumière sur les bords, comme un velours
       float fz = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
-      outgoingLight += diffuseColor.rgb * fz * .55 + vec3(1., .86, .66) * fz * .05;
+      outgoingLight += diffuseColor.rgb * fz * .3;
       #include <opaque_fragment>`);
 };
 // la même déformation pour la carte d'ombre : le tissu projette ses plis sur lui-même
@@ -265,8 +290,8 @@ scene.add(cloth);
 // accueil : le mot est dessiné par-dessus l'étoffe ; puis l'étoffe est redessinée par-dessus le mot, mais seulement
 // dans des zones choisies (la boucle des J, la barre du A) : elle passe dessous, dessus, sans jamais déformer ni traverser
 const UF = { uFrontTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uFR: { value: new THREE.Vector4(0, 0, 1, 1) } };
-const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
-  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false });
+const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .86, metalness: 0, sheen: .35, sheenRoughness: .7, sheenColor: new THREE.Color(0xffe2bd),
+  specularIntensity: .18, normalMap: nrm, normalScale: new THREE.Vector2(.28, .28), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false });
 frontMat.onBeforeCompile = (sh) => {
   mat.onBeforeCompile(sh); Object.assign(sh.uniforms, UF);
   sh.fragmentShader = "uniform sampler2D uFrontTex; uniform vec4 uFR;\n" + sh.fragmentShader.replace("void main() {", `void main() {
