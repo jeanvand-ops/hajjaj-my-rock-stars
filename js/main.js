@@ -25,8 +25,8 @@ const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
-  ["#accroche", 0,   { gx: 1.1, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1 }],
-  ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: 1.1 }],
+  ["#accroche", 0,   { gx: -.9, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1 }],
+  ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: -.9 }],
   ["#accroche", .3,  { hero: 0, dark: 0, amp: 1 }],
   ["#accroche", .55, { gx: 6, rot: 0, lift: .6 }],
   // manifeste : nouveau motif et nouvelle couleur (wax bleu et vert)
