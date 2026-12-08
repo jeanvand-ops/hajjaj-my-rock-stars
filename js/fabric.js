@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v46";
+import { FABRICS, threads, grain } from "./patterns.js?v=v47";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -70,7 +70,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
 uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
-uniform sampler2D uWordTex, uSideTex, uWideTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
+uniform sampler2D uWordTex, uSideTex, uWideTex, uNearTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
 uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
 ${NOISE}
@@ -138,8 +138,27 @@ vec3 band(vec2 q, float k, float sep) {
   vec3 nr = normalize(mix(nd, vec3(0., 0., 1.), sep));
   return vec3(c, z) + wd * (mix(cd, 0., sep) - ul * w) + nr * r;
 }
+// accueil : les lettres sont posées DANS l'étoffe, comme un objet enfoncé dans un drap.
+// sous les lettres le tissu s'enfonce, tout autour il remonte en bourrelet et se froisse en plis qui épousent leur contour.
+// (déplacement face à la caméra uniquement : le motif ne s'étire pas à l'écran, et le mot reste toujours dessiné par-dessus)
+float wordMask(sampler2D t, vec3 p) {
+  float c = cos(uRot), s = sin(uRot);
+  vec2 w = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
+  if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return 0.;
+  return texture2D(t, uv).r;
+}
+float nestH(vec3 p) {
+  // pentes douces uniquement (jamais plus raides qu'environ 35°) : aucune paroi où le motif pourrait s'étirer
+  float mid = wordMask(uWordTex, p), wide = wordMask(uWideTex, p);
+  float dent = smoothstep(.05, .95, mid);                                    // le tissu s'enfonce sous la lettre
+  float swell = smoothstep(.0, .75, wide) * (1. - dent);                     // et remonte en un large bourrelet autour
+  float folds = sin(wide * 5. + snoise(vec3(p.xy * .22, uTime * .04)) * 1.6) * smoothstep(.05, .6, wide) * (1. - dent);
+  return -.55 * dent + .9 * swell + .18 * folds;
+}
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
+  if (uHero > .01) p.z += uHero * nestH(p);
   float T = layAt(q.y);
   if (T > 0.) {
     // on interpole séparément la ligne centrale et la largeur : l'étoffe garde toute sa largeur en se couchant
@@ -173,7 +192,7 @@ const NORMAL_CODE = `
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
-  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNearTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
   uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
@@ -206,16 +225,16 @@ const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, me
   specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide });
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, U);
-  sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\n" + sh.vertexShader
+  sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\n" + sh.vertexShader
     .replace("#include <beginnormal_vertex>", NORMAL_CODE + `
       float T = layAt(q.y) * sepAt(q.y);
       vPat = vec2(q.x * uWid, q.y * uLen - uFlow) / uCell;
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
-      vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
+      vNest = uHero > .01 ? uHero * wordMask(uNearTex, ribbon(q)) : 0.; vHalo = uHero > .01 ? uHero * wordMask(uWordTex, ribbon(q)) : 0.; vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
       float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
@@ -247,7 +266,7 @@ mat.onBeforeCompile = (sh) => {
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
-      float ao = 1.0 - clamp(cav, 0.0, .62);
+      float ao = (1.0 - clamp(cav, 0.0, .62)) * (1. - .72 * smoothstep(.03, .5, vNest)) * (1. - .38 * smoothstep(.05, .85, vHalo));   // le creux au bord des lettres, dans l'ombre   // le creux autour des lettres, dans l'ombre
       diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + .22 * vT);   // les bandes, plus à plat, restent claires
       // les fils libres sont plus pâles, comme la trame qui se défait
       if (fray > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .6) * 1.35 + .03, smoothstep(.3, 1., fray) * .55);`)
@@ -373,6 +392,10 @@ async function makeWord() {
   const wt = new THREE.CanvasTexture(wc); wt.minFilter = wt.magFilter = THREE.LinearFilter; wt.generateMipmaps = false; U.uWideTex.value = wt;
   const mt = new THREE.CanvasTexture(mc); mt.minFilter = mt.magFilter = THREE.LinearFilter; mt.generateMipmaps = false;
   U.uWordTex.value = mt;
+  // masque net des lettres (le creux exact sous chaque lettre)
+  const nc = document.createElement("canvas"); nc.width = 1024; nc.height = 300;
+  const ng = nc.getContext("2d"); ng.fillStyle = "#000"; ng.fillRect(0, 0, 1024, 300); ng.filter = "blur(4px)"; ng.drawImage(c, 0, 0, 1024, 300);
+  const nt = new THREE.CanvasTexture(nc); nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = false; U.uNearTex.value = nt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
   word.receiveShadow = false; word.castShadow = true;
@@ -420,7 +443,7 @@ renderer.setAnimationLoop(() => {
   // au scroll, toute l'étoffe bouge : ses plis se transforment, elle tourne et glisse ; le motif ne défile que lentement
   U.uPhase.value = t * .12 + G.scroll * .0011;
   U.uFlow.value = G.scroll * (mobile ? .002 : .003);
-  cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear));
+  cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear)) * (1 - Math.max(0, Math.min(1, G.hero)));   // pas de rotation tant que le mot est là : le creux est toujours vu de face
   cloth.position.y = .9 * Math.sin(G.scroll * .0003 + 1.) * (1 - Math.min(1, G.tear));
   U.uAmp.value = G.amp; U.uBeat.value = (G.pulse ?? G.beat) * (G.beatPulse || 0);
   cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
@@ -438,7 +461,7 @@ renderer.setAnimationLoop(() => {
     word.position.y = word.userData.y + (1 - h) * word.userData.vh * .55;   // le mot monte et sort du cadre
     U.uWordR.value.set(0, word.position.y - cloth.position.y, word.userData.w, word.userData.w * 1200 / 4096);
     word.material.opacity = Math.min(1, h * 1.6);
-    clothFront.visible = h > .5;
+    clothFront.visible = false;   // essai « posé dans le tissu » : l'étoffe reste derrière le mot
     if (clothFront.visible) {
       const ww = word.userData.w, wh = ww * 1200 / 4096, a = new THREE.Vector3(-ww / 2, word.position.y - wh / 2, 0).project(camera), b = new THREE.Vector3(ww / 2, word.position.y + wh / 2, 0).project(camera);
       const bw = renderer.domElement.width, bh = renderer.domElement.height;
