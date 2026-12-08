@@ -127,7 +127,28 @@ const SPOTS = [[76, 40, 26], [41, 20, 12], [47, 64, 17], [6, 52, 10], [50, 50, 8
 const photo = document.querySelector(".ana__photo"), spot = document.querySelector(".ana__spot");
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
 // chaque repère devient un petit bidon en volume (dessin original, sans logo)
-hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = "<i></i>"; });
+// chaque repère : un point ; actif, une loupe sur l'œuvre, cerclée de son nom
+const ZOOM = 2.6, photoImg = photo.querySelector("img");
+hots.forEach((h, i) => {
+  const name = h.getAttribute("aria-label"), t = `${name} · 0${i + 1} · `;
+  h.style.setProperty("--i", i);
+  h.innerHTML = `<i></i><span class="lens" aria-hidden="true"><span class="lens__zoom"></span><svg viewBox="0 0 170 170"><defs><path id="ring${i}" d="M85,85 m-71,0 a71,71 0 1,1 142,0 a71,71 0 1,1 -142,0"/></defs>`
+    + `<circle class="band" cx="85" cy="85" r="71"/><text dy="3.5"><textPath href="#ring${i}" textLength="440">${t.repeat(Math.max(1, Math.round(26 / t.length)))}</textPath></text></svg></span>`;
+});
+function lenses() {
+  const w = photo.offsetWidth, hgt = photo.offsetHeight;
+  hots.forEach((h) => {
+    const z = h.querySelector(".lens__zoom"), x = parseFloat(h.style.getPropertyValue("--x")) / 100, y = parseFloat(h.style.getPropertyValue("--y")) / 100;
+    z.style.backgroundImage = `url(${photoImg.currentSrc || photoImg.src})`;
+    z.style.backgroundSize = `${w * ZOOM}px ${hgt * ZOOM}px`;
+    z.style.backgroundPosition = `${60 - x * w * ZOOM}px ${60 - y * hgt * ZOOM}px`;
+  });
+}
+addEventListener("resize", lenses); ScrollTrigger.addEventListener("refresh", lenses); lenses();
+// bandes de couleur pour l'apparition des cartes
+const WIPE = (el) => { const d = document.createElement("span"); d.className = "wipe"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<i></i>".repeat(5); el.append(d); gsap.set(d.children, { yPercent: 100 }); return d.children; };
+const wipeIn = (t, stripes, at, d = .02, st = .004) => t.fromTo(stripes, { yPercent: 100 }, { yPercent: 0, duration: d, stagger: st, ease: "power2.inOut" }, at)
+  .fromTo(stripes, { yPercent: 0 }, { yPercent: -102, duration: d, stagger: st, ease: "power2.inOut", immediateRender: false }, at + d + st * 4 + d * .3);
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
@@ -142,11 +163,11 @@ const t3 = tl("#anatomie", { onUpdate(self) {
 } });
 show(t3, ".ana__head", .12);
 t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .2)
-  .fromTo(".ana__steps", { opacity: 0, x: 90, rotationY: -38, transformPerspective: 1000, transformOrigin: "100% 50%", clipPath: "inset(0% 0% 0% 100%)" },
-    { opacity: 1, x: 0, rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .07, ease: "power3.out" }, .28)
-  .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
+  .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .03, ease: "power3.out" }, .27)
+  .fromTo(".ana__steps li", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
+wipeIn(t3, WIPE(document.querySelector(".ana__steps")), .272, .022, .004);
 gsap.set(spot, { "--sx": "50%", "--sy": "50%", "--sr": "30%" });
 document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
   const st = t3.scrollTrigger, s = +b.dataset.step;
@@ -158,15 +179,15 @@ const t3b = tl("#galerie");
 show(t3b, ".gal__label", .02, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
-  const bits = cap.children;
+  const bits = [...cap.children];
   // l'œuvre est posée comme un tirage qu'on dépose, la carte arrive comme une carte qu'on distribue
   t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .02 }, c - .085)
     .fromTo(img, { y: 140, x: -40, rotation: -7, scale: 1.06, clipPath: "inset(100% 0% 0% 0%)" },
       { y: 0, x: 0, rotation: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)", duration: .05, ease: "power3.out" }, c - .085)
-    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
-      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
-    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055)
-    .to(img, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
+    .fromTo(cap, { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: .02, ease: "power3.out" }, c - .074)
+    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .005, ease: "power2.out" }, c - .046);
+  wipeIn(t3b, WIPE(cap), c - .072, .012, .0025);
+  t3b.to(img, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });

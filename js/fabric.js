@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v25";
+import { FABRICS, threads, grain } from "./patterns.js?v=v26";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -77,8 +77,8 @@ ${NOISE}
 float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
 // la déchirure en deux temps, lente et sans à-coup :
 // 1) l'étoffe entière se couche en diagonale ; 2) elle se fend en trois bandes, du haut à gauche vers le bas à droite
-// au retour (uJoin = 1), pas de décalage le long de l'étoffe : elle se redresse d'un seul geste, sans tourner en spirale
-float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * .3 * (1. - uJoin), 0., 1.); return x * x * (3. - 2. * x); }
+// l'étoffe se couche d'un seul geste (aucun décalage le long de sa longueur) : pas de spirale, dans les deux sens
+float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * .04, 0., 1.); return x * x * (3. - 2. * x); }
 float sepAt(float v) { float x = clamp((uTear - .42) / .58 * 1.5 - (1. - v) * .5 * (1. - uJoin * .6), 0., 1.); return x * x * (3. - 2. * x); }
 float smin(float a, float b, float k) { return .5 * (a + b - sqrt((a - b) * (a - b) + k * k)); }
 // relief du tissu le long de sa normale : grands gonflements + longs plis parallèles (ils défilent avec le scroll)
@@ -87,7 +87,7 @@ float relief(vec2 q) {
   float big = snoise(vec3(u * 1.1, s * .11 - uPhase * .5, t * .12));
   float warp = snoise(vec3(u * .7 + 4.0, s * .09 - uPhase * .3, t * .08));
   float f = sin((u * 5.2 + warp * 1.3 + big * .5) * 3.14159 + s * .05);
-  f = sign(f) * pow(abs(f), .75);
+  f = sign(f) * pow(abs(f), .9);
   float edge = smoothstep(.28, .5, abs(u));
   float flutter = snoise(vec3(u * 3.0, s * .5 - t * .7 - uPhase, t * .5)) * edge;
   return uAmp * (big * 1.15 + f * (.32 + .18 * big) * (1.0 + uBeat * .8) + flutter * .55);
@@ -107,6 +107,7 @@ vec3 ribbon(vec2 q) {
 }
 // les bandes : couchées en diagonale (haut gauche → bas droite). sep = 0 : une seule étoffe continue ; sep = 1 : trois bandes libres
 vec3 band(vec2 q, float k, float sep) {
+  q.x = -q.x; k = 2. - k;   // miroir : la largeur des bandes va dans le même sens que celle de l'étoffe, elle ne se retourne jamais
   float ul = (q.x - (k - 1.) / 3.) * 3., v = q.y;
   float s = v * uLen - uFlow;
   float ang = mix((uHX.x + uHX.y + uHX.z) / 3., sel(uHX, k), sep);
@@ -130,14 +131,20 @@ vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
   float T = layAt(q.y);
   if (T > 0.) {
-    p = mix(p, band(q, aStrip, sepAt(q.y)), T);
-    // au retour, l'étoffe reformée se soulève doucement vers nous en se redressant, comme un drap qu'on relève
-    p.z += uJoin * sin(T * 3.14159) * 1.1;
+    // on interpole séparément la ligne centrale et la largeur : l'étoffe garde toute sa largeur en se couchant
+    float sp = sepAt(q.y);
+    vec3 b = band(q, aStrip, sp);
+    vec3 c1 = ribbon(vec2(0., q.y)), c2 = band(vec2(0., q.y), 1., sp);
+    vec3 o1 = p - c1, o2 = b - c2, o = mix(o1, o2, T);
+    float L = mix(length(o1), length(o2), T);
+    o *= L / max(length(o), 1e-3);
+    p = mix(c1, c2, T) + o;
+    p.z += sin(T * 3.14159) * .7;   // elle se soulève un peu vers nous pendant qu'elle se couche
   }
   // un léger souffle de vent là où passe la souris
   if (uMouse.z > .001) {
     float dm = length(p.xy - uMouse.xy);
-    p.z += uMouse.z * exp(-dm * dm / 7.) * (.55 * sin(dm * 1.4 - uTime * 3.2) + .35);
+    p.z += uMouse.z * exp(-dm * dm / 9.) * (.8 * sin(dm * 1.4 - uTime * 3.2) + .6);
   }
   // accueil : le mot HAJJAJ est devant ; derrière chaque lettre, le tissu se creuse comme s'il l'enveloppait
   if (uHero > .01) {
@@ -146,7 +153,9 @@ vec3 clothP(vec2 q) {
     vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
     if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
       float m = texture2D(uWordTex, uv).r * uHero;
-      p.z -= .55 * m * m * (3. - 2. * m);   // un creux doux : le tissu garde son volume, la texture ne s'étire pas
+      // le corps de l'étoffe passe derrière les lettres, ses bords effilochés viennent devant, sur les coins
+      float k = smoothstep(.05, .45, m), e = smoothstep(.36, .47, abs(q.x));
+      p.z = mix(p.z, mix(min(p.z, -.5) - .25 * m, max(p.z, .35) + .2 * m, e), k);
     }
   }
   return p;
@@ -201,7 +210,7 @@ mat.onBeforeCompile = (sh) => {
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
-      vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, aStrip) * uView.x; vV = q.y;`)
+      vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
   sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH;\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
@@ -241,7 +250,7 @@ mat.onBeforeCompile = (sh) => {
       {
         // relief de broderie : la pente du motif incline la normale (comme un jacquard)
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-        float bx = dFdx(embH) * uEmb, by = dFdy(embH) * uEmb;
+        float bx = clamp(dFdx(embH), -.08, .08) * uEmb, by = clamp(dFdy(embH), -.08, .08) * uEmb;
         vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
         float det = dot(sx, r1) * (gl_FrontFacing ? 1. : -1.);
         normal = normalize(abs(det) * normal - sign(det) * (bx * r1 + by * r2));
@@ -289,7 +298,7 @@ const mouse = { x: 0, y: 0, tx: 0, ty: 0, f: 0 };
 addEventListener("pointermove", (e) => {
   const vh0 = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
   const nx = (e.clientX / innerWidth - .5) * vw0, ny = -(e.clientY / innerHeight - .5) * vh0;
-  mouse.f = Math.min(1, mouse.f + Math.hypot(nx - mouse.tx, ny - mouse.ty) * .12);
+  mouse.f = Math.min(1, mouse.f + Math.hypot(nx - mouse.tx, ny - mouse.ty) * .18);
   mouse.tx = nx; mouse.ty = ny;
 }, { passive: true });
 
@@ -313,7 +322,7 @@ async function makeWord() {
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
   word.receiveShadow = false; word.castShadow = true;
-  word.renderOrder = 10; m.depthTest = false;                    // le titre reste toujours devant le tissu
+  // le titre est un vrai objet de la scène : l'étoffe passe derrière, ses franges viennent devant
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
   scene.add(word); resize();
 }
