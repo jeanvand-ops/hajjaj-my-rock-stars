@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v58";
+import { FABRICS, threads, grain } from "./patterns.js?v=v59";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -455,12 +455,12 @@ function hdrProbe() {
    et les creux des plis s'assombrissent. Ils restent toujours à droite du texte, et n'apparaissent pas sur l'écran d'accueil. */
 const BITS = [];
 {
-  const KINDS = ["bleu", "vert", "billie"];
+  const KINDS = ["nuit", "orange"];
   //       x (fraction d'écran), z, largeur, longueur, retard d'entrée, vitesse
   const LAY = mobile
-    ? [[.72, -3.5, 2.2, 17, 0, 1], [.9, 2.6, 1.6, 13, .22, 1.12]]
-    : [[.6, -3.8, 3.1, 21, 0, 1], [.84, 3.4, 2.4, 16, .18, 1.1], [.97, 5.6, 1.7, 12, .4, 1.15]];
-  const SX = 18, SY = 150;
+    ? [[.3, 3.2, 2.2, 10, 0, 1], [.86, 2.2, 2.0, 10, .15, 1.05]]
+    : [[.47, 3.2, 3.3, 13, 0, 1], [.92, 2.4, 3.0, 14, .12, 1.05]];
+  const SX = 26, SY = 170;
   LAY.forEach(([fx, z, W, L, delay, speed], i) => {
     const g = new THREE.PlaneGeometry(1, 1, SX, SY);
     const pos = g.attributes.position, n = pos.count;
@@ -470,8 +470,8 @@ const BITS = [];
     const nm = nrm.clone(); nm.needsUpdate = true; nm.repeat.set(W * 5, L * 5);
     const u = { uFade: { value: 0 }, uSz: { value: new THREE.Vector2(W, L) }, uOff: { value: new THREE.Vector2(i * .71, i * .37) },
       uTex: { value: TEX[KINDS[i % KINDS.length]] }, uSeed: { value: .17 + i * .31 } };
-    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .58, sheen: .8, sheenRoughness: .38, sheenColor: new THREE.Color(0xffd9a8),
-      specularIntensity: .5, normalMap: nm, normalScale: new THREE.Vector2(.7, .7), side: THREE.DoubleSide, transparent: true });
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .34, sheen: .55, sheenRoughness: .3, sheenColor: new THREE.Color(0xfff4ea),
+      specularIntensity: 1, clearcoat: .25, clearcoatRoughness: .4, normalMap: nm, normalScale: new THREE.Vector2(.35, .35), side: THREE.DoubleSide, transparent: true });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = "varying vec2 vQ;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n vQ = uv;");
@@ -486,7 +486,7 @@ const BITS = [];
           vec2 P = vQ * uSz;
           float dl = min(P.x, uSz.x - P.x), de = min(P.y, uSz.y - P.y);
           // lisières effilochées, irrégulières
-          float edgeW = .09 + .16 * fbm(vec2(P.y * 1.3, uSeed * 9.));
+          float edgeW = .05 + .09 * fbm(vec2(P.y * 1.3, uSeed * 9.));
           if (dl < edgeW) {
             float tt = P.y * 26., id = floor(tt), hh = h1(id);
             bool th = fract(tt) < .42 && (1. - dl / edgeW) < .22 + hh * hh * .8;
@@ -494,7 +494,7 @@ const BITS = [];
           }
           // franges aux deux bouts
           float bottom = P.y < uSz.y * .5 ? 1. : 0.;
-          float fr = mix(.3, .7, bottom) * (.7 + .6 * fbm(vec2(P.x * 2.6, uSeed * 5. + bottom)));
+          float fr = mix(.18, .4, bottom) * (.7 + .6 * fbm(vec2(P.x * 2.6, uSeed * 5. + bottom)));
           if (de < fr) {
             float tt = P.x * 28., id = floor(tt), hh = h1(id + bottom * 50.);
             float len = fr * (.35 + .65 * hh * hh) + .05 * sin(P.x * 7.);
@@ -503,14 +503,14 @@ const BITS = [];
           // usure : trame à nu et petits trous, surtout près des bords
           float edgeK = 1. - smoothstep(0., .6, min(dl, de));
           float wear = fbm(P * 1.6 + uOff * 7.) * .85 + edgeK * .3;
-          if (wear > .72) {
+          if (wear > .84) {
             vec2 gr = fract(P * 14.);
             if (gr.x < .5 && gr.y < .5) discard;
             if (wear > .86 && (gr.x < .75 || gr.y < .75)) discard;
           }`)
         .replace("#include <map_fragment>", `
-          vec3 fab = pow(texture2D(uTex, P / 4.2 + uOff).rgb, vec3(2.2));
-          float fade = smoothstep(.5, .78, wear) * .35 + .08 * vn(P * .7 + 3.);
+          vec3 fab = pow(texture2D(uTex, P / 2.8 + uOff).rgb, vec3(2.2));
+          float fade = smoothstep(.7, .9, wear) * .2;
           fab = mix(fab, vec3(dot(fab, vec3(.3, .55, .15))) * vec3(1.15, 1.04, .9) + .05, fade);
           // grain du tissage : fils légèrement inégaux
           fab *= .9 + .2 * vn(vec2(P.x * 60., P.y * 6.));
@@ -538,7 +538,7 @@ function updateBits(t) {
     const dist = camera.position.z - d.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
     // il sort du bas et remonte tout le long de la partie 1
     const q = Math.max(0, Math.min(1.2, (p - .2 - d.delay * .6) / (.8 - d.delay * .3))) * d.speed;
-    const y0 = -vh / 2 - d.L - .5 + q * (vh + d.L * .85);
+    const y0 = -vh / 2 - d.L - .5 + Math.min(1, q) * (d.L + .5 + vh * .22) + Math.max(0, q - 1) * vh;
     const lim = (minX / innerWidth - .5) * vw + d.W * .75 + .6;
     const x0 = Math.max((d.fx - .5) * vw, lim);
     b.position.set(x0, y0, d.z);
@@ -546,15 +546,16 @@ function updateBits(t) {
     // forme : la ligne centrale ondule (x et z), le pan se tord autour d'elle, les bords battent
     for (let k = 0, n = pos.count; k < n; k++) {
       const uu = base[k * 2], v = base[k * 2 + 1], s = v * d.L;
-      const free = .35 + .65 * v;                                     // le haut, libre, bouge plus
-      const cx = .9 * Math.sin(s * .32 - T * 1.1) * free + .35 * Math.sin(s * .71 - T * 1.7 + 1.3) * free;
-      const cz = .55 * Math.sin(s * .4 - T * 1.3 + .7) * free;
-      const th = .75 * Math.sin(s * .27 - T * .9 + d.ph) * free + .25 * Math.sin(s * .9 - T * 2.1);
-      const flut = .16 * Math.sin(uu * 5.5 + s * 1.1 - T * 2.6) * (Math.abs(uu) * 2) * free;
-      const w = uu * d.W, ct = Math.cos(th), st = Math.sin(th);
-      pos.setXYZ(k, cx + w * ct, s + .25 * Math.sin(uu * 3. + s * .5 - T), cz + w * st + flut);
-      // ombrage des plis : ce qui s'éloigne de la lumière et les creux s'assombrissent
-      const ao = .58 + .42 * (.5 + .5 * Math.sin(s * .4 - T * 1.3 + .7 + 1.2)) * (.75 + .25 * ct);
+      const free = .55 + .45 * v;
+      const cx = 1.15 * Math.sin(s * .42 - T * 1.0 + d.ph) * free + .3 * Math.sin(s * .95 - T * 1.6 + 1.3);
+      const cz = .7 * Math.sin(s * .5 - T * 1.2 + .7 + d.ph);
+      const th = 1.5 * Math.sin(s * .36 - T * .85 + d.ph) + .45 * Math.sin(s * .8 - T * 1.7);
+      const flut = .22 * Math.sin(uu * 6 + s * 1.3 - T * 2.4) * (Math.abs(uu) * 2);
+      const w = uu * d.W * (.8 + .2 * Math.cos(s * .6 - T)), ct = Math.cos(th), st = Math.sin(th);
+      pos.setXYZ(k, cx + w * ct, s + .3 * Math.sin(uu * 3. + s * .5 - T), cz + w * st + flut);
+      // ombrage cinéma : le pan s'assombrit fort quand il se présente de profil et dans les creux
+      const face = Math.abs(ct), trough = .5 + .5 * Math.sin(s * .5 - T * 1.2 + .7 + d.ph + 1.4);
+      const ao = .32 + .68 * Math.pow(face, .6) * (.6 + .4 * trough);
       col.setXYZ(k, ao, ao * .97, ao * .93);
     }
     pos.needsUpdate = true; col.needsUpdate = true; b.geometry.computeVertexNormals();
