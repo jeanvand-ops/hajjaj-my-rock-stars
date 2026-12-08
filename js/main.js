@@ -386,7 +386,7 @@ function syncMusic() {
   const place = (k) => {
     const im = imgs[k]; if (!im) return;
     const r = im.getBoundingClientRect(); if (r.width < 20) return;
-    const S = r.width * .64;
+    const S = r.width * (innerWidth < 861 ? .38 : .64);
     Object.assign(tr.style, { left: r.right - r.width * .24 + "px", top: r.top - S * .62 + "px", width: S + "px", height: S + "px" });
     Object.assign(bl.style, { left: r.left - S * .62 + "px", top: r.bottom - r.height * .16 + "px", width: S + "px", height: S * 1.1 + "px" });
   };

@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v47";
+import { FABRICS, threads, grain } from "./patterns.js?v=v48";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -50,7 +50,7 @@ for (const [k, f] of Object.entries(FABRICS)) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(16, maxAniso);
   TEX[k] = t;
 }
-const nrm = new THREE.CanvasTexture(threads()); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(16, 44); nrm.anisotropy = Math.min(8, maxAniso);
+const nrm = new THREE.CanvasTexture(threads()); nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(48, 44); nrm.anisotropy = Math.min(8, maxAniso);
 const grn = new THREE.CanvasTexture(grain()); grn.wrapS = grn.wrapT = THREE.RepeatWrapping; grn.anisotropy = Math.min(8, maxAniso);
 
 const NOISE = /* glsl */`
@@ -98,7 +98,7 @@ vec3 ribbon(vec2 q) {
   float am = 1.0 - W * .75;
   vec3 c = vec3(am * (2.6 * sin(s * .16 + ph * .7) + 1.2 * sin(s * .07 - ph * .4)), (v - .5) * uLen,
                 am * 2.4 * sin(s * .21 - ph * .9 + 1.3) + uLift + W * 7.0);
-  float th = .9 * sin(s * .13 + ph * .6) + .35 * sin(s * .31 - ph) + W * (s * .3 + uTime * .9);
+  float th = .62 * sin(s * .13 + ph * .6) + .22 * sin(s * .31 - ph) + W * (s * .3 + uTime * .9);
   vec3 wd = vec3(cos(th), .18 * sin(th * 1.3) * (1. - W), sin(th));
   vec3 tg = normalize(vec3(am * 2.6 * .16 * cos(s * .16 + ph * .7), 1.0, am * 2.4 * .21 * cos(s * .21 - ph * .9 + 1.3)));
   vec3 nd = normalize(cross(wd, tg));
@@ -154,7 +154,7 @@ float nestH(vec3 p) {
   float dent = smoothstep(.05, .95, mid);                                    // le tissu s'enfonce sous la lettre
   float swell = smoothstep(.0, .75, wide) * (1. - dent);                     // et remonte en un large bourrelet autour
   float folds = sin(wide * 5. + snoise(vec3(p.xy * .22, uTime * .04)) * 1.6) * smoothstep(.05, .6, wide) * (1. - dent);
-  return -.55 * dent + .9 * swell + .18 * folds;
+  return -.7 * dent + 1.25 * swell + .24 * folds;
 }
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
@@ -216,19 +216,26 @@ function mergeGeometries(list) {
   }
   out.setAttribute("position", new THREE.Float32BufferAttribute(at.position, 3));
   out.setAttribute("normal", new THREE.Float32BufferAttribute(at.normal, 3));
-  out.setAttribute("uv", new THREE.Float32BufferAttribute(at.uv, 2));
+  // coordonnées continues d'un lé à l'autre (et non 0→1 par lé) : la trame et le grain ne cassent pas aux coutures
+  const uvs = new Float32Array(at.position.length / 3 * 2);
+  for (let i = 0; i < uvs.length / 2; i++) { uvs[i * 2] = at.position[i * 3] + .5; uvs[i * 2 + 1] = at.position[i * 3 + 1]; }
+  out.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   out.setAttribute("aStrip", new THREE.Float32BufferAttribute(at.aStrip, 1));
   out.setIndex(idx); return out;
 }
 const geo = mergeGeometries(parts);
-const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
+const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd),
   specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide });
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\n" + sh.vertexShader
     .replace("#include <beginnormal_vertex>", NORMAL_CODE + `
       float T = layAt(q.y) * sepAt(q.y);
-      vPat = vec2(q.x * uWid, q.y * uLen - uFlow) / uCell;
+      // en travers, le motif suit la vraie largeur de chaque lé : même échelle des deux côtés d'une couture, aucune cassure
+      float qm = -q.x, km = 2. - aStrip, ulm = (qm - (km - 1.) / 3.) * 3.;
+      float cdm = km < .5 ? .5 * (uHW.x + uHW.y) * uView.x : (km < 1.5 ? 0. : -.5 * (uHW.y + uHW.z) * uView.x);
+      float latB = cdm - ulm * sel(uHW, km) * uView.x;
+      vPat = vec2(mix(q.x * uWid, latB, layAt(q.y)), q.y * uLen - uFlow) / uCell;
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
@@ -238,7 +245,8 @@ mat.onBeforeCompile = (sh) => {
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
       float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
-      float dEdge = vT > .02 ? min(dg, dl) : dg;
+      // les bords intérieurs ne s'effilochent qu'à mesure que les bandes s'écartent : aucune ligne de couture avant la séparation
+      float dEdge = vT > .02 ? min(dg, dl / max(smoothstep(.04, .55, vT), .001)) : dg;
       float FW = .3, e01 = dEdge / FW, fray = 0.;
       if (e01 < 1.) {
         float side = vT > .02 && dl < dg ? sign(vUL) : sign(vU);
@@ -266,7 +274,7 @@ mat.onBeforeCompile = (sh) => {
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
-      float ao = (1.0 - clamp(cav, 0.0, .62)) * (1. - .72 * smoothstep(.03, .5, vNest)) * (1. - .38 * smoothstep(.05, .85, vHalo));   // le creux au bord des lettres, dans l'ombre   // le creux autour des lettres, dans l'ombre
+      float ao = (1.0 - clamp(cav, 0.0, .62)) * (1. - .8 * smoothstep(.03, .5, vNest)) * (1. - .48 * smoothstep(.05, .85, vHalo));   // le creux au bord des lettres, dans l'ombre   // le creux autour des lettres, dans l'ombre
       diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + .22 * vT);   // les bandes, plus à plat, restent claires
       // les fils libres sont plus pâles, comme la trame qui se défait
       if (fray > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .6) * 1.35 + .03, smoothstep(.3, 1., fray) * .55);`)
@@ -282,7 +290,7 @@ mat.onBeforeCompile = (sh) => {
     .replace("#include <opaque_fragment>", `
       // duvet : les fibres accrochent la lumière sur les bords, comme un velours
       float fz = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
-      outgoingLight += diffuseColor.rgb * fz * .55 + vec3(1., .86, .66) * fz * .05;
+      outgoingLight += diffuseColor.rgb * fz * .28 + vec3(1., .86, .66) * fz * .03;
       #include <opaque_fragment>`);
 };
 // la même déformation pour la carte d'ombre : le tissu projette ses plis sur lui-même
@@ -297,7 +305,7 @@ scene.add(cloth);
 // accueil : le mot est dessiné par-dessus l'étoffe ; puis l'étoffe est redessinée par-dessus le mot, mais seulement
 // dans des zones choisies (la boucle des J, la barre du A) : elle passe dessous, dessus, sans jamais déformer ni traverser
 const UF = { uFrontTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uFR: { value: new THREE.Vector4(0, 0, 1, 1) } };
-const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
+const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd),
   specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false });
 frontMat.onBeforeCompile = (sh) => {
   mat.onBeforeCompile(sh); Object.assign(sh.uniforms, UF);
