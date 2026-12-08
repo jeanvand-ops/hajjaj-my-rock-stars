@@ -45,7 +45,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline
 .btn { display: inline-flex; align-items: center; gap: .6rem; font: inherit; font-size: .92rem; font-weight: 500; letter-spacing: .02em; text-decoration: none; cursor: pointer;
   padding: .95rem 1.6rem; border-radius: 99px; border: 1px solid currentColor; background: transparent; color: inherit; transition: transform .25s, background .3s, color .3s; }
 .btn:hover { transform: translateY(-2px); }
-.btn--ink { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.btn--ink { background: var(--night); color: var(--cream); border-color: var(--night); }
 .btn--ink:hover { background: var(--saffron); border-color: var(--saffron); }
 .btn--light { background: var(--cream); color: var(--ink); border-color: var(--cream); }
 .btn--xl { font-size: 1.15rem; padding: 1.25rem 2.4rem; }
@@ -98,33 +98,28 @@ h2 em, h1 em { font-size: 1.05em; }
 .ana__spot { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s;
   background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), transparent 0, transparent var(--sr, 18%), rgba(20,8,10,.62) calc(var(--sr, 18%) + 8%)); transition: opacity .5s, --sx .6s; }
 .ana__photo.is-spot .ana__spot { opacity: 1; }
-/* repères : un petit point ; actif, il devient une loupe sur l'œuvre, cerclée de son nom qui tourne lentement */
+/* repères : un point discret avec une onde ; actif, l'œuvre zoome sur ce détail et son nom s'affiche */
 .hot { position: absolute; left: var(--x); top: var(--y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 0; padding: 0; background: none; cursor: pointer; z-index: 3;
   opacity: 0; transform: scale(.3); transition: opacity .6s, transform .7s cubic-bezier(.2,.8,.2,1); }
 .hot > i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255,248,236,.95); background: rgba(30,16,8,.25); box-shadow: 0 2px 10px rgba(0,0,0,.35); transition: border-color .4s, transform .5s cubic-bezier(.2,.8,.2,1); }
 .hot > i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--saffron); }
 .hot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255,248,236,.8); animation: ping 2.8s cubic-bezier(.2,.6,.3,1) infinite; animation-delay: calc(var(--i, 0) * -.55s); pointer-events: none; }
 @keyframes ping { 0% { transform: scale(1); opacity: .8; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
-.hot:hover > i { transform: scale(1.3); border-color: var(--saffron); }
-.lens { position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; pointer-events: none; transform: scale(.2) rotate(-40deg); opacity: 0;
-  transition: transform .8s cubic-bezier(.2,.9,.2,1.15), opacity .4s; }
-.lens__zoom { position: absolute; inset: 25px; border-radius: 50%; background-repeat: no-repeat; box-shadow: 0 0 0 2px var(--saffron), 0 0 0 6px rgba(30,16,8,.55), 0 18px 40px rgba(0,0,0,.5); }
-.lens svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: spin 22s linear infinite; }
-.lens text { font: 600 10.5px var(--sans); letter-spacing: .32em; text-transform: uppercase; fill: var(--cream); }
-.lens .band { fill: none; stroke: rgba(30,16,8,.62); stroke-width: 19; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.hot.is-on .lens { opacity: 1; transform: scale(1) rotate(0); }
-.hot.is-on > i, .hot.is-on::before { opacity: 0; }
+.hot:hover > i, .hot.is-on > i { transform: scale(1.3); border-color: var(--saffron); }
+.hot::after { content: attr(aria-label); position: absolute; left: 50%; top: 100%; transform: translate(-50%, 12px); white-space: nowrap; font: 500 .62rem var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--ink); background: var(--cream); padding: .45em .8em; border-radius: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; transition: opacity .3s, transform .4s; pointer-events: none; }
+.hot:hover::after, .hot:focus-visible::after, .hot.is-on::after { opacity: 1; transform: translate(-50%, 9px); }
 .ana__photo.is-open .hot { opacity: 1; transform: scale(1); }
-.hot.is-on { z-index: 4; }
-/* apparition des cartes : des bandes de couleur de Hassan montent, couvrent la carte, puis la dévoilent */
-.wipe { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; display: flex; border-radius: inherit; }
-.wipe i { flex: 1; }
-.wipe i:nth-child(1) { background: var(--saffron); } .wipe i:nth-child(2) { background: #1b3fc4; } .wipe i:nth-child(3) { background: var(--rose); }
-.wipe i:nth-child(4) { background: #14915a; } .wipe i:nth-child(5) { background: #ffd23a; }
-.work figcaption { position: relative; }
-/* curseur : de petits objets pendus à des fils, comme un porte-clés */
-.charms { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 70; pointer-events: none; }
+.ana__photo.is-zoom .hot:not(.is-on) { opacity: 0; pointer-events: none; }
+.ana__photo { overflow: hidden; box-shadow: 0 50px 100px rgba(40,10,20,calc(.45 * var(--sh, 1))), 0 10px 24px rgba(40,10,20,calc(.3 * var(--sh, 1))) !important; }
+.ana__zoom { position: absolute; inset: 0; will-change: transform; }
+.ana__photo.is-zoom .ana__spot { opacity: 0 !important; }
+/* l'œuvre tissée : des lés verticaux de l'image */
+.slices { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.slices img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; box-shadow: none !important; }
+img.is-sliced { opacity: 0; }
+.pic { position: relative; display: block; box-shadow: 0 50px 100px rgba(20,10,10,calc(.45 * var(--sh, 1))), 0 10px 24px rgba(20,10,10,calc(.3 * var(--sh, 1))); }
+.pic > img { display: block; box-shadow: none !important; }
 .ana__steps { list-style: none; position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: min(26vw, 360px); display: grid; gap: .3rem; z-index: 3;
   background: rgba(248,241,230,.9); backdrop-filter: blur(14px); padding: 1.4rem 1.5rem; border-radius: 4px; opacity: 0; box-shadow: 0 20px 50px rgba(40,10,20,.25); }
 .ana__steps button { font: inherit; font-size: 1.05rem; font-weight: 500; background: none; border: 0; cursor: pointer; color: var(--ink); display: flex; gap: .9rem; align-items: baseline; padding: .35rem 0; text-align: left; width: 100%; opacity: .45; transition: opacity .3s; }
@@ -171,7 +166,7 @@ h2 em, h1 em { font-size: 1.05em; }
 .info__cta p { font-size: .85rem; color: var(--muted); max-width: 34ch; }
 
 /* ---------- Crédits ---------- */
-.credits { position: relative; z-index: 2; background: var(--ink); color: #b9aa98; padding: 3.5rem 2rem 5rem; font-size: .78rem; display: grid; gap: .8rem; justify-items: center; text-align: center; }
+.credits { position: relative; z-index: 2; background: var(--night); color: #b9aa98; padding: 3.5rem 2rem 5rem; font-size: .78rem; display: grid; gap: .8rem; justify-items: center; text-align: center; }
 .credits p { max-width: 96ch; }
 .credits b { color: var(--cream); }
 
@@ -216,7 +211,7 @@ h2 em, h1 em { font-size: 1.05em; }
   .ana__head { left: 1.2rem; }
   .nowplaying { width: 200px; right: .6rem; bottom: .6rem; } .nowplaying iframe { height: 112px; }
 }
-@media (prefers-reduced-motion: reduce) { .hot::before, .lens svg, .hdr__sound i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hot::before,  .hdr__sound i { animation: none !important; } }
 
 /* Repli sans WebGL : image fixe du tissu et du mot */
 body.no-gl .dusk { background: #120a06 url("../assets/fallback-hero.jpg") center / cover no-repeat; }

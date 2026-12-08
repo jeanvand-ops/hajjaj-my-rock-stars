@@ -51,7 +51,7 @@ const KEYS = [
 ];
 // vitesses d'amorti : la couleur et le déplacement latéral glissent plus lentement
 const FAST = /[?&]fast/.test(location.search) ? 10 : 1;   // pour les captures de test uniquement
-const RATE = { tex: 1.8, gx: 1.1, lift: 1.3, rot: 1.1, tear: 1.3, hero: 2.2, dark: 2, amp: 2, beat: 4 };
+const RATE = { tex: 1.8, gx: 1.1, lift: 1.3, rot: 1.1, tear: .8, hero: 2.2, dark: 2, amp: 2, beat: 4 };
 let K = [];
 function buildKeys() {
   const vh = innerHeight;
@@ -126,48 +126,46 @@ const STEPS = [.3, .44, .58, .72, .86];
 const SPOTS = [[76, 40, 26], [41, 20, 12], [47, 64, 17], [6, 52, 10], [50, 50, 80]];
 const photo = document.querySelector(".ana__photo"), spot = document.querySelector(".ana__spot");
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
-// chaque repère devient un petit bidon en volume (dessin original, sans logo)
-// chaque repère : un point ; actif, une loupe sur l'œuvre, cerclée de son nom
-const ZOOM = 2.6, photoImg = photo.querySelector("img");
-hots.forEach((h, i) => {
-  const name = h.getAttribute("aria-label"), t = `${name} · 0${i + 1} · `;
-  h.style.setProperty("--i", i);
-  h.innerHTML = `<i></i><span class="lens" aria-hidden="true"><span class="lens__zoom"></span><svg viewBox="0 0 170 170"><defs><path id="ring${i}" d="M85,85 m-71,0 a71,71 0 1,1 142,0 a71,71 0 1,1 -142,0"/></defs>`
-    + `<circle class="band" cx="85" cy="85" r="71"/><text dy="3.5"><textPath href="#ring${i}" textLength="440">${t.repeat(Math.max(1, Math.round(26 / t.length)))}</textPath></text></svg></span>`;
-});
-function lenses() {
-  const w = photo.offsetWidth, hgt = photo.offsetHeight;
-  hots.forEach((h) => {
-    const z = h.querySelector(".lens__zoom"), x = parseFloat(h.style.getPropertyValue("--x")) / 100, y = parseFloat(h.style.getPropertyValue("--y")) / 100;
-    z.style.backgroundImage = `url(${photoImg.currentSrc || photoImg.src})`;
-    z.style.backgroundSize = `${w * ZOOM}px ${hgt * ZOOM}px`;
-    z.style.backgroundPosition = `${60 - x * w * ZOOM}px ${60 - y * hgt * ZOOM}px`;
-  });
+// chaque repère : un point discret ; actif, l'œuvre zoome lentement sur ce détail
+hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = "<i></i>"; });
+const ZOOMS = [1.7, 2.3, 1.9, 2.1, 1];
+// l'œuvre apparaît comme un tissage : l'image arrive en lés verticaux, un sur deux par le haut et par le bas
+function slices(img, n = 7) {
+  const box = document.createElement("span"); box.className = "slices"; box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("img"); c.src = img.currentSrc || img.src; c.alt = ""; c.decoding = "async";
+    c.style.clipPath = `inset(0 ${(100 - (i + 1) * 100 / n).toFixed(3)}% 0 ${(i * 100 / n).toFixed(3)}%)`;
+    box.append(c);
+  }
+  img.after(box); img.classList.add("is-sliced");
+  return [...box.children];
 }
-addEventListener("resize", lenses); ScrollTrigger.addEventListener("refresh", lenses); lenses();
-// bandes de couleur pour l'apparition des cartes
-const WIPE = (el) => { const d = document.createElement("span"); d.className = "wipe"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<i></i>".repeat(5); el.append(d); gsap.set(d.children, { yPercent: 100 }); return d.children; };
-const wipeIn = (t, stripes, at, d = .02, st = .004) => t.fromTo(stripes, { yPercent: 100 }, { yPercent: 0, duration: d, stagger: st, ease: "power2.inOut" }, at)
-  .fromTo(stripes, { yPercent: 0 }, { yPercent: -102, duration: d, stagger: st, ease: "power2.inOut", immediateRender: false }, at + d + st * 4 + d * .3);
+const weaveIn = (t, sl, at, d) => t.fromTo(sl, { yPercent: (i) => (i % 2 ? 104 : -104) }, { yPercent: 0, duration: d, ease: "power3.out", stagger: { each: d * .09, from: "center" } }, at);
+// la loupe : un calque qui zoome dans l'œuvre, autour du détail commenté
+const zoomer = document.createElement("div"); zoomer.className = "ana__zoom";
+const pImg = photo.querySelector("img"); pImg.before(zoomer); zoomer.append(pImg, spot);
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
   items.forEach((li, i) => li.classList.toggle("is-on", i === s));
   hots.forEach((h) => h.classList.toggle("is-on", +h.dataset.step === s));
-  photo.classList.toggle("is-spot", s >= 0 && s < 4);
-  if (s >= 0) { const [x, y, r] = SPOTS[s]; gsap.to(spot, { "--sx": x + "%", "--sy": y + "%", "--sr": r + "%", duration: .7, ease: "power2.inOut" }); }
+  photo.classList.toggle("is-zoom", s >= 0 && s < 4);
+  const [x, y] = s >= 0 ? SPOTS[s] : [50, 50];
+  gsap.to(zoomer, { scale: s >= 0 ? ZOOMS[s] : 1, transformOrigin: `${x}% ${y}%`, duration: 1.6, ease: "power3.inOut", overwrite: true });
 }
 const t3 = tl("#anatomie", { onUpdate(self) {
   const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
   setStep(s); photo.classList.toggle("is-open", p > .3);
 } });
 show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0, clipPath: "inset(0% 0% 100% 0%)", scale: 1.06 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: .1, ease: "power2.out" }, .2)
-  .fromTo(".ana__steps", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .03, ease: "power3.out" }, .27)
-  .fromTo(".ana__steps li", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
+t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .03 }, .2)
+  .fromTo(".ana__photo", { "--sh": 0 }, { "--sh": 1, duration: .05 }, .25)
+  .fromTo(".ana__steps", { opacity: 0, x: 90, rotationY: -38, transformPerspective: 1000, transformOrigin: "100% 50%", clipPath: "inset(0% 0% 0% 100%)" },
+    { opacity: 1, x: 0, rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .07, ease: "power3.out" }, .28)
+  .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
-wipeIn(t3, WIPE(document.querySelector(".ana__steps")), .272, .022, .004);
+weaveIn(t3, slices(pImg), .2, .07);
 gsap.set(spot, { "--sx": "50%", "--sy": "50%", "--sr": "30%" });
 document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
   const st = t3.scrollTrigger, s = +b.dataset.step;
@@ -181,13 +179,16 @@ gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
   const bits = [...cap.children];
   // l'œuvre est posée comme un tirage qu'on dépose, la carte arrive comme une carte qu'on distribue
+  const pic = document.createElement("span"); pic.className = "pic"; img.before(pic); pic.append(img);
+  const sl = slices(img);
   t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .02 }, c - .085)
-    .fromTo(img, { y: 140, x: -40, rotation: -7, scale: 1.06, clipPath: "inset(100% 0% 0% 0%)" },
-      { y: 0, x: 0, rotation: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)", duration: .05, ease: "power3.out" }, c - .085)
-    .fromTo(cap, { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: .02, ease: "power3.out" }, c - .074)
-    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .005, ease: "power2.out" }, c - .046);
-  wipeIn(t3b, WIPE(cap), c - .072, .012, .0025);
-  t3b.to(img, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
+    .fromTo(pic, { scale: 1.05 }, { scale: 1, duration: .06, ease: "power2.out" }, c - .085)
+    .fromTo(pic, { "--sh": 0 }, { "--sh": 1, duration: .03 }, c - .06)
+    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
+      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
+    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
+  weaveIn(t3b, sl, c - .085, .045);
+  t3b.to(pic, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });

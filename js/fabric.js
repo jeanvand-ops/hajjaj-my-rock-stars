@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v26";
+import { FABRICS, threads, grain } from "./patterns.js?v=v27";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -70,7 +70,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
 uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
-uniform sampler2D uWordTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
+uniform sampler2D uWordTex, uSideTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
 uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
 ${NOISE}
@@ -78,7 +78,7 @@ float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
 // la déchirure en deux temps, lente et sans à-coup :
 // 1) l'étoffe entière se couche en diagonale ; 2) elle se fend en trois bandes, du haut à gauche vers le bas à droite
 // l'étoffe se couche d'un seul geste (aucun décalage le long de sa longueur) : pas de spirale, dans les deux sens
-float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * .04, 0., 1.); return x * x * (3. - 2. * x); }
+float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * (.04 + .3 * uJoin), 0., 1.); return x * x * (3. - 2. * x); }
 float sepAt(float v) { float x = clamp((uTear - .42) / .58 * 1.5 - (1. - v) * .5 * (1. - uJoin * .6), 0., 1.); return x * x * (3. - 2. * x); }
 float smin(float a, float b, float k) { return .5 * (a + b - sqrt((a - b) * (a - b) + k * k)); }
 // relief du tissu le long de sa normale : grands gonflements + longs plis parallèles (ils défilent avec le scroll)
@@ -139,7 +139,11 @@ vec3 clothP(vec2 q) {
     float L = mix(length(o1), length(o2), T);
     o *= L / max(length(o), 1e-3);
     p = mix(c1, c2, T) + o;
-    p.z += sin(T * 3.14159) * .7;   // elle se soulève un peu vers nous pendant qu'elle se couche
+    float bell = sin(T * 3.14159);
+    p.z += bell * .3;   // elle se soulève à peine pendant qu'elle se couche
+    // au retour : l'étoffe reformée se relève par un bout, et une longue onde la parcourt, comme un drap qu'on secoue doucement
+    p.z += uJoin * bell * .9 * sin(q.y * uLen * .2 - uTime * 1.6);
+    p.x += uJoin * bell * .5 * sin(q.y * uLen * .12 - uTime * 1.1 + 1.);
   }
   // un léger souffle de vent là où passe la souris
   if (uMouse.z > .001) {
@@ -153,9 +157,12 @@ vec3 clothP(vec2 q) {
     vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
     if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
       float m = texture2D(uWordTex, uv).r * uHero;
-      // le corps de l'étoffe passe derrière les lettres, ses bords effilochés viennent devant, sur les coins
-      float k = smoothstep(.05, .45, m), e = smoothstep(.36, .47, abs(q.x));
-      p.z = mix(p.z, mix(min(p.z, -.5) - .25 * m, max(p.z, .35) + .2 * m, e), k);
+      // l'étoffe est tissée dans le mot : elle passe sous une lettre, sur la suivante… elle ne change de côté
+      // que dans les espaces entre les lettres, jamais au travers d'une lettre
+      float sd = clamp((texture2D(uSideTex, uv).r - .5) * 2.8, -1., 1.);
+      float k = smoothstep(.02, .3, m);
+      float zf = max(p.z, .45 + .25 * m), zb = min(p.z, -.45 - .25 * m);
+      p.z = mix(p.z, mix(zb, zf, sd * .5 + .5), k);
     }
   }
   return p;
@@ -170,7 +177,7 @@ const NORMAL_CODE = `
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
-  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
   uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
@@ -308,10 +315,22 @@ async function makeWord() {
   try { await document.fonts.load('400 200px "Anton"'); } catch (e) {}
   const c = document.createElement("canvas"); c.width = 4096; c.height = 1200;
   const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = '400 1080px "Anton", Impact, sans-serif';
-  const w = g.measureText("HAJJAJ").width; g.font = `400 ${1080 * Math.min(1, 3900 / w)}px "Anton", Impact, sans-serif`;
-  g.fillText("HAJJAJ", 2048, 640);
+  g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle";
+  // lettres un peu espacées : l'étoffe a la place de passer entre elles
+  const L = [..."HAJJAJ"], SIDE = [0, 1, 0, 1, 0, 1];          // 1 : l'étoffe passe devant cette lettre, 0 : derrière
+  g.font = '400 1000px "Anton", Impact, sans-serif';
+  const gap0 = 150, tot = L.reduce((a, ch) => a + g.measureText(ch).width, 0) + gap0 * (L.length - 1);
+  const fs = 1000 * Math.min(1.08, 3900 / tot), gap = gap0 * fs / 1000;
+  g.font = `400 ${fs}px "Anton", Impact, sans-serif`;
+  const xs = []; let x = 2048 - (L.reduce((a, ch) => a + g.measureText(ch).width, 0) + gap * (L.length - 1)) / 2;
+  L.forEach((ch) => { xs.push(x); g.fillText(ch, x, 640); x += g.measureText(ch).width + gap; });
+  // carte des côtés : blanc = devant, noir = derrière, gris ailleurs, très floutée pour que le passage se fasse dans les espaces
+  const sc = document.createElement("canvas"); sc.width = 512; sc.height = 150;
+  const sg = sc.getContext("2d"); sg.fillStyle = "rgb(128,128,128)"; sg.fillRect(0, 0, 512, 150);
+  sg.filter = "blur(7px)"; sg.textAlign = "left"; sg.textBaseline = "middle"; sg.font = `400 ${fs / 8}px "Anton", Impact, sans-serif`;
+  L.forEach((ch, i) => { sg.fillStyle = SIDE[i] ? "#fff" : "#000"; sg.strokeStyle = sg.fillStyle; sg.lineWidth = 10; sg.fillText(ch, xs[i] / 8, 80); sg.strokeText(ch, xs[i] / 8, 80); });
+  const st = new THREE.CanvasTexture(sc); st.minFilter = st.magFilter = THREE.LinearFilter; st.generateMipmaps = false;
+  U.uSideTex.value = st;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso);
   // masque flou du mot, lu par le tissu pour la collision
   const mc = document.createElement("canvas"); mc.width = 512; mc.height = 150;
@@ -321,8 +340,8 @@ async function makeWord() {
   U.uWordTex.value = mt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
-  word.receiveShadow = false; word.castShadow = true;
-  // le titre est un vrai objet de la scène : l'étoffe passe derrière, ses franges viennent devant
+  word.receiveShadow = true; word.castShadow = true;
+  // le titre est un vrai objet de la scène : l'étoffe passe dessous, dessus, et y projette son ombre
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
   scene.add(word); resize();
 }
@@ -368,7 +387,7 @@ renderer.setAnimationLoop(() => {
     word.material.opacity = Math.min(1, h * 1.6);
   }
   if (!reduce && !mobile) {
-    mouse.x += (mouse.tx - mouse.x) * .08; mouse.y += (mouse.ty - mouse.y) * .08; mouse.f *= .965;
+    mouse.x += (mouse.tx - mouse.x) * .35; mouse.y += (mouse.ty - mouse.y) * .35; mouse.f *= .965;
     U.uMouse.value.set(mouse.x, mouse.y - cloth.position.y, mouse.f * .9);
   }
   syncProxies();
