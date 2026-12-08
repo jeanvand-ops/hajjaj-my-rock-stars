@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v24";
+import { FABRICS, threads, grain } from "./patterns.js?v=v25";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -69,7 +69,7 @@ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
 return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
-uniform float uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
+uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
 uniform sampler2D uWordTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
 uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
@@ -77,8 +77,9 @@ ${NOISE}
 float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
 // la déchirure en deux temps, lente et sans à-coup :
 // 1) l'étoffe entière se couche en diagonale ; 2) elle se fend en trois bandes, du haut à gauche vers le bas à droite
-float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * .3, 0., 1.); return x * x * (3. - 2. * x); }
-float sepAt(float v) { float x = clamp((uTear - .42) / .58 * 1.5 - (1. - v) * .5, 0., 1.); return x * x * (3. - 2. * x); }
+// au retour (uJoin = 1), pas de décalage le long de l'étoffe : elle se redresse d'un seul geste, sans tourner en spirale
+float layAt(float v) { float x = clamp(uTear * 1.9 - (1. - v) * .3 * (1. - uJoin), 0., 1.); return x * x * (3. - 2. * x); }
+float sepAt(float v) { float x = clamp((uTear - .42) / .58 * 1.5 - (1. - v) * .5 * (1. - uJoin * .6), 0., 1.); return x * x * (3. - 2. * x); }
 float smin(float a, float b, float k) { return .5 * (a + b - sqrt((a - b) * (a - b) + k * k)); }
 // relief du tissu le long de sa normale : grands gonflements + longs plis parallèles (ils défilent avec le scroll)
 float relief(vec2 q) {
@@ -128,7 +129,11 @@ vec3 band(vec2 q, float k, float sep) {
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
   float T = layAt(q.y);
-  if (T > 0.) p = mix(p, band(q, aStrip, sepAt(q.y)), T);
+  if (T > 0.) {
+    p = mix(p, band(q, aStrip, sepAt(q.y)), T);
+    // au retour, l'étoffe reformée se soulève doucement vers nous en se redressant, comme un drap qu'on relève
+    p.z += uJoin * sin(T * 3.14159) * 1.1;
+  }
   // un léger souffle de vent là où passe la souris
   if (uMouse.z > .001) {
     float dm = length(p.xy - uMouse.xy);
@@ -141,7 +146,7 @@ vec3 clothP(vec2 q) {
     vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
     if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
       float m = texture2D(uWordTex, uv).r * uHero;
-      p.z = mix(p.z, smin(p.z, -.35 - .6 * m, .5), smoothstep(.02, .4, m));
+      p.z -= .55 * m * m * (3. - 2. * m);   // un creux doux : le tissu garde son volume, la texture ne s'étire pas
     }
   }
   return p;
@@ -155,7 +160,7 @@ const NORMAL_CODE = `
 `;
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
-  uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
+  uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
   uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
   uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
@@ -229,7 +234,7 @@ mat.onBeforeCompile = (sh) => {
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
       float ao = 1.0 - clamp(cav, 0.0, .62);
-      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr);
+      diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + .22 * vT);   // les bandes, plus à plat, restent claires
       // les fils libres sont plus pâles, comme la trame qui se défait
       if (fray > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .6) * 1.35 + .03, smoothstep(.3, 1., fray) * .55);`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -269,13 +274,13 @@ function syncProxies() {
     if (a && shown(a)) els.push(a, st);
     else document.querySelectorAll(".work").forEach((w) => { if (els.length < 2 && shown(w)) els.push(w.querySelector("img"), w.querySelector("figcaption")); });
   }
-  const vh0 = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
+  const vh0 = 2 * (camera.position.z + .7) * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
   proxies.forEach((m, i) => {
     const el = els[i], r = el && el.getBoundingClientRect();
     m.visible = !!(r && r.width > 10 && r.bottom > 0 && r.top < innerHeight);
     if (!m.visible) return;
-    m.position.set(((r.left + r.width / 2) / innerWidth - .5) * vw0, -((r.top + r.height / 2) / innerHeight - .5) * vh0, 1.2);
-    m.scale.set(r.width / innerWidth * vw0, r.height / innerHeight * vh0, 1);
+    m.position.set(((r.left + r.width / 2) / innerWidth - .5) * vw0, -((r.top + r.height / 2) / innerHeight - .5) * vh0, -.7);   // juste devant les bandes : une ombre courte, collée à l'œuvre
+    m.scale.set(r.width / innerWidth * vw0 * .95, r.height / innerHeight * vh0 * .95, 1);
   });
 }
 
@@ -302,7 +307,7 @@ async function makeWord() {
   // masque flou du mot, lu par le tissu pour la collision
   const mc = document.createElement("canvas"); mc.width = 512; mc.height = 150;
   const mg = mc.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, 512, 150);
-  mg.filter = "blur(5px)"; mg.drawImage(c, 0, 0, 512, 150);
+  mg.filter = "blur(11px)"; mg.drawImage(c, 0, 0, 512, 150);
   const mt = new THREE.CanvasTexture(mc); mt.minFilter = mt.magFilter = THREE.LinearFilter; mt.generateMipmaps = false;
   U.uWordTex.value = mt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
@@ -339,7 +344,8 @@ renderer.setAnimationLoop(() => {
   U.uAmp.value = G.amp; U.uBeat.value = G.beat * (G.beatPulse || 0);
   cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
-  U.uWrap.value = G.wrap; U.uTear.value = G.tear;
+  U.uWrap.value = G.wrap; U.uTear.value = G.tear; U.uJoin.value = Math.max(0, Math.min(1, G.join || 0));
+  key.shadow.intensity = 1 - .5 * Math.min(1, G.tear);   // sur les bandes : des ombres légères, le tissu reste clair
   U.uHero.value = Math.max(0, Math.min(1, G.hero)); U.uRot.value = cloth.rotation.z;
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;
   U.uTexA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]];

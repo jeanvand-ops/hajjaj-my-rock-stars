@@ -19,15 +19,15 @@ const goto = (y, d) => lenis ? lenis.scrollTo(y, { duration: d || 2 }) : window.
 /* ---------- L'état du tissu, calculé au scroll ---------- */
 // seq : la suite des étoffes portées par le tissu principal
 const SEQ = ["safran", "bleu", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "safran"];
-const DEF = { gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
+const DEF = { join: 0, gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
 const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
-  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0 }],
+  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1.3 }],
   ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: 0 }],
-  ["#accroche", .3,  { hero: 0, dark: 0 }],
+  ["#accroche", .3,  { hero: 0, dark: 0, amp: 1 }],
   ["#accroche", .55, { gx: 6, rot: 0, lift: .6 }],
   // manifeste : nouveau motif et nouvelle couleur (wax bleu et vert)
   ["#manifeste", .2, { gx: 6, tex: 0, lift: .6 }],
@@ -40,10 +40,10 @@ const KEYS = [
   ["#anatomie", 1,   { tear: 1 }],
   ["#galerie", 0,    { tex: 2 }],
   ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
-  ["#galerie", 1,    { tex: 7, tear: 1 }],
-  ["#acid-arab", .03,{ tear: 1, tex: 7, gx: 0, beat: 0 }],
-  ["#acid-arab", .2, { tear: 0, tex: 8 }],
-  ["#acid-arab", .28,{ gx: -5.2, beat: .4 }],
+  ["#galerie", 1,    { tex: 7, tear: 1, join: 0 }],
+  ["#acid-arab", .03,{ tear: 1, tex: 7, gx: 0, beat: 0, join: 1 }],
+  ["#acid-arab", .26,{ tear: 0, tex: 8 }],
+  ["#acid-arab", .34,{ gx: -5.2, beat: .4 }],
   ["#acid-arab", .4, { beat: 1 }],
   ["#acid-arab", .9, { beat: 1, gx: -5.2, tex: 8 }],
   // infos pratiques : retour au safran du début
@@ -127,17 +127,7 @@ const SPOTS = [[76, 40, 26], [41, 20, 12], [47, 64, 17], [6, 52, 10], [50, 50, 8
 const photo = document.querySelector(".ana__photo"), spot = document.querySelector(".ana__spot");
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
 // chaque repère devient un petit bidon en volume (dessin original, sans logo)
-const TIN = `<svg viewBox="0 0 30 40" aria-hidden="true"><defs>
-  <linearGradient id="tinB" x1="0" x2="1"><stop offset="0" stop-color="#0d2a8a"/><stop offset=".35" stop-color="#3c6bff"/><stop offset=".55" stop-color="#9fb8ff"/><stop offset=".7" stop-color="#2c55e0"/><stop offset="1" stop-color="#0a1f6b"/></linearGradient>
-  <linearGradient id="tinOn" x1="0" x2="1"><stop offset="0" stop-color="#a3460c"/><stop offset=".35" stop-color="#f08a1c"/><stop offset=".55" stop-color="#ffd27a"/><stop offset=".7" stop-color="#e2771a"/><stop offset="1" stop-color="#7a2f08"/></linearGradient>
-  <linearGradient id="tinL" x1="0" x2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".5" stop-color="#f4f4f4"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient></defs>
-  <rect x="13" y="1" width="4" height="4" rx="1" fill="url(#tinL)"/>
-  <path class="tin-b" d="M4 8 Q4 5 15 5 Q26 5 26 8 L26 35 Q26 38 15 38 Q4 38 4 35 Z" fill="url(#tinB)"/>
-  <ellipse cx="15" cy="8" rx="11" ry="3" fill="url(#tinL)" opacity=".9"/>
-  <rect x="4" y="18" width="22" height="9" fill="#f4e3c6" opacity=".92"/>
-  <path d="M10 22.5 h10" stroke="#c2272d" stroke-width="2" stroke-linecap="round"/>
-</svg>`;
-hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = TIN + `<b>${i + 1}</b>`; });
+hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = "<i></i>"; });
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
