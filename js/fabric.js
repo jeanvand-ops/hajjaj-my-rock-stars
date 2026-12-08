@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v57";
+import { FABRICS, threads, grain } from "./patterns.js?v=v58";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -334,7 +334,7 @@ function syncProxies() {
   const els = [];
   if (G.tear > .5) {
     const a = document.querySelector(".ana__photo"), st = document.querySelector(".ana__steps");
-    if (a && shown(a)) els.push(a, st);
+    if (a && shown(a) && !(window.__xp > .02)) els.push(a, st);
     else document.querySelectorAll(".work").forEach((w) => { if (els.length < 2 && shown(w)) els.push(w.querySelector("img"), w.querySelector("figcaption")); });
   }
   const vh0 = 2 * (camera.position.z + .7) * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
@@ -449,41 +449,33 @@ function hdrProbe() {
   }
   window.__hdrGL = hit;
 }
-/* Partie 1 : de longs « torchons » d'étoffe usée remontent avec le scroll, en grappe, du bas vers le haut à droite,
-   comme s'ils accompagnaient la grande étoffe. Même matière qu'elle, effilochés, franges aux deux bouts, usés par endroits.
-   Ils restent toujours à droite du texte, devant la grande étoffe (z ≥ 4.4, chacun à sa profondeur : aucune collision). */
+/* Partie 1 : deux ou trois grands pans d'étoffe usée montent du bas de l'écran avec le scroll, à côté de la grande étoffe
+   (l'un un peu devant, les autres derrière). Ce sont de vrais tissus souples : la forme est recalculée à chaque image
+   (vague qui grimpe le long du pan, torsion, battement des bords), ils portent et reçoivent les ombres de la lumière principale,
+   et les creux des plis s'assombrissent. Ils restent toujours à droite du texte, et n'apparaissent pas sur l'écran d'accueil. */
 const BITS = [];
 {
-  const KINDS = ["bleu", "majorelle", "vert", "billie", "rose", "alicia", "amadou"];
-  // grappe (comme la référence) : décalages en fraction d'écran, largeur et longueur en unités monde
-  const LAY = [
-    [-.12, -.26, .5, 5.2], [-.05, .02, .36, 3.9], [.02, -.34, .66, 6.4], [.08, .12, .44, 4.6],
-    [.14, -.16, .78, 6.9], [-.03, .36, .32, 3.4], [.17, .4, .54, 5.4]];
-  const N = mobile ? 4 : LAY.length;
-  const hash = (i) => { const x = Math.sin(i * 91.7 + 7.3) * 43758.5; return x - Math.floor(x); };
-  for (let i = 0; i < N; i++) {
-    const [ox, oy, w0, h0] = LAY[i], w = w0 * (mobile ? 1.6 : 2.3), h = h0 * (mobile ? .8 : 1);
-    const g = new THREE.PlaneGeometry(w, h, 10, 80);
-    const pos = g.attributes.position, uv = g.attributes.uv;
-    for (let k = 0; k < pos.count; k++) uv.setXY(k, pos.getX(k) / 4 + i * .3, pos.getY(k) / 4);
-    const u = { uT: { value: 0 }, uPh: { value: i * 1.9 }, uFade: { value: 0 }, uSz: { value: new THREE.Vector2(w, h) },
-      uOff: { value: new THREE.Vector2(hash(i) * 3., hash(i + 9) * 3.) }, uTex: { value: TEX[KINDS[i % KINDS.length]] }, uSeed: { value: hash(i + 3) } };
-    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .66, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd), specularIntensity: .4,
-      normalMap: nrm, normalScale: new THREE.Vector2(.5, .5), side: THREE.DoubleSide, transparent: true });
+  const KINDS = ["bleu", "vert", "billie"];
+  //       x (fraction d'écran), z, largeur, longueur, retard d'entrée, vitesse
+  const LAY = mobile
+    ? [[.72, -3.5, 2.2, 17, 0, 1], [.9, 2.6, 1.6, 13, .22, 1.12]]
+    : [[.6, -3.8, 3.1, 21, 0, 1], [.84, 3.4, 2.4, 16, .18, 1.1], [.97, 5.6, 1.7, 12, .4, 1.15]];
+  const SX = 18, SY = 150;
+  LAY.forEach(([fx, z, W, L, delay, speed], i) => {
+    const g = new THREE.PlaneGeometry(1, 1, SX, SY);
+    const pos = g.attributes.position, n = pos.count;
+    const base = new Float32Array(n * 2);
+    for (let k = 0; k < n; k++) { base[k * 2] = pos.getX(k); base[k * 2 + 1] = pos.getY(k) + .5; }
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    const nm = nrm.clone(); nm.needsUpdate = true; nm.repeat.set(W * 5, L * 5);
+    const u = { uFade: { value: 0 }, uSz: { value: new THREE.Vector2(W, L) }, uOff: { value: new THREE.Vector2(i * .71, i * .37) },
+      uTex: { value: TEX[KINDS[i % KINDS.length]] }, uSeed: { value: .17 + i * .31 } };
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .58, sheen: .8, sheenRoughness: .38, sheenColor: new THREE.Color(0xffd9a8),
+      specularIntensity: .5, normalMap: nm, normalScale: new THREE.Vector2(.7, .7), side: THREE.DoubleSide, transparent: true });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = "uniform float uT, uPh; uniform vec2 uSz; varying vec2 vQ;\n" + sh.vertexShader
-        .replace("#include <beginnormal_vertex>", `
-          vec2 q = position.xy;
-          // un long pan qui ondule : de grandes vagues lentes le long de la longueur, un peu de torsion
-          float a1 = .2, k1 = 1.3, a2 = .06, k2 = 3.;
-          float ph1 = q.y * k1 - uT * .9 + uPh, ph2 = q.x * k2 + q.y * .7 - uT * .6 + uPh * 2.;
-          float dz = a1 * sin(ph1) + a2 * sin(ph2);
-          float sx = .16 * sin(q.y * .55 - uT * .5 + uPh);
-          float dzdx = a2 * k2 * cos(ph2), dzdy = a1 * k1 * cos(ph1) + a2 * .7 * cos(ph2);
-          vec3 objectNormal = normalize(vec3(-dzdx, -dzdy, 1.));`)
-        .replace("#include <begin_vertex>", "vec3 transformed = vec3(q.x + sx, q.y, dz); vQ = q / uSz + .5;");
-      sh.fragmentShader = `uniform sampler2D uTex; uniform vec2 uSz, uOff; uniform float uFade, uT, uSeed; varying vec2 vQ;
+      sh.vertexShader = "varying vec2 vQ;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n vQ = uv;");
+      sh.fragmentShader = `uniform sampler2D uTex; uniform vec2 uSz, uOff; uniform float uFade, uSeed; varying vec2 vQ;
         float h1(float n) { return fract(sin(n * 12.9898 + uSeed * 78.2) * 43758.5); }
         float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed * 31.) * 43758.5); }
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -491,71 +483,82 @@ const BITS = [];
         float fbm(vec2 p) { return .55 * vn(p) + .3 * vn(p * 2.3 + 4.1) + .15 * vn(p * 5.1 + 1.7); }
         ` + sh.fragmentShader
         .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-          vec2 P = vQ * uSz;                       // coordonnées en unités monde
-          float dl = min(P.x, uSz.x - P.x);        // distance au bord long
-          float de = min(P.y, uSz.y - P.y);        // distance au bout
-          // bords longs effilochés et irréguliers : le tissu s'est défait par endroits
-          float edgeW = .07 + .12 * fbm(vec2(P.y * 1.6, uSeed * 9.));
+          vec2 P = vQ * uSz;
+          float dl = min(P.x, uSz.x - P.x), de = min(P.y, uSz.y - P.y);
+          // lisières effilochées, irrégulières
+          float edgeW = .09 + .16 * fbm(vec2(P.y * 1.3, uSeed * 9.));
           if (dl < edgeW) {
-            float tt = P.y * 30., id = floor(tt), hh = h1(id);
-            bool th = fract(tt) < .4 && (1. - dl / edgeW) < .25 + hh * hh * .8;
+            float tt = P.y * 26., id = floor(tt), hh = h1(id);
+            bool th = fract(tt) < .42 && (1. - dl / edgeW) < .22 + hh * hh * .8;
             if (!th) discard;
           }
-          // franges aux deux bouts, comme un torchon : seuls les fils de chaîne restent, de longueurs inégales
+          // franges aux deux bouts
           float bottom = P.y < uSz.y * .5 ? 1. : 0.;
-          float fr = mix(.22, .5, bottom) * (.7 + .6 * fbm(vec2(P.x * 3., uSeed * 5. + bottom)));
+          float fr = mix(.3, .7, bottom) * (.7 + .6 * fbm(vec2(P.x * 2.6, uSeed * 5. + bottom)));
           if (de < fr) {
-            float tt = P.x * 34., id = floor(tt), hh = h1(id + bottom * 50.);
-            float len = fr * (.35 + .65 * hh * hh) + .04 * sin(P.x * 9.);
-            bool th = fract(tt) < .42 && de > fr - len;
-            if (!th) discard;
+            float tt = P.x * 28., id = floor(tt), hh = h1(id + bottom * 50.);
+            float len = fr * (.35 + .65 * hh * hh) + .05 * sin(P.x * 7.);
+            if (!(fract(tt) < .44 && de > fr - len)) discard;
           }
-          // usure : des trous où l'on voit la trame à nu, plus nombreux près des bords
-          float edgeK = 1. - smoothstep(.0, .45, min(dl, de) / max(.001, uSz.x * .5));
-          float wear = fbm(P * 2.2 + uOff * 7.) * .85 + edgeK * .32;
-          float bare = smoothstep(.7, .76, wear);
-          if (bare > .5) {
-            vec2 gr = fract(P * 15.);
-            if (gr.x < .5 && gr.y < .5) discard;          // trame lâche
-            if (wear > .86 && (gr.x < .75 || gr.y < .75)) discard; // vrais trous
+          // usure : trame à nu et petits trous, surtout près des bords
+          float edgeK = 1. - smoothstep(0., .6, min(dl, de));
+          float wear = fbm(P * 1.6 + uOff * 7.) * .85 + edgeK * .3;
+          if (wear > .72) {
+            vec2 gr = fract(P * 14.);
+            if (gr.x < .5 && gr.y < .5) discard;
+            if (wear > .86 && (gr.x < .75 || gr.y < .75)) discard;
           }`)
         .replace("#include <map_fragment>", `
-          vec3 fab = pow(texture2D(uTex, P / 4. + uOff).rgb, vec3(2.2));
-          // tissu passé : couleur délavée par plaques et vers les zones usées
-          float fade = smoothstep(.5, .75, wear) * .4 + .1 * vn(P * .8 + 3.);
-          fab = mix(fab, vec3(dot(fab, vec3(.3, .55, .15))) * vec3(1.18, 1.06, .9) + .06, fade);
+          vec3 fab = pow(texture2D(uTex, P / 4.2 + uOff).rgb, vec3(2.2));
+          float fade = smoothstep(.5, .78, wear) * .35 + .08 * vn(P * .7 + 3.);
+          fab = mix(fab, vec3(dot(fab, vec3(.3, .55, .15))) * vec3(1.15, 1.04, .9) + .05, fade);
+          // grain du tissage : fils légèrement inégaux
+          fab *= .9 + .2 * vn(vec2(P.x * 60., P.y * 6.));
           diffuseColor.rgb *= fab;
           diffuseColor.a *= uFade;`);
     };
-    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.visible = false;
-    mesh.userData = { u, ox, oy, w, h, z: 4.4 + i * .6, tilt: -.08 + hash(i + 5) * .16 };
+    const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
+    mesh.userData = { u, base, fx, z, W, L, delay, speed, ph: i * 2.3 };
     scene.add(mesh); BITS.push(mesh);
-  }
+  });
 }
 const accroche = document.getElementById("accroche"), saysEl = [...document.querySelectorAll("#accroche .say")];
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+let bitScroll = 0;
 function updateBits(t) {
   const r = accroche.getBoundingClientRect();
-  const p = -r.top / Math.max(1, r.height - innerHeight);       // avancée dans la partie 1
-  // ni sur l'écran d'accueil, ni après la partie 1
-  const on = sm(.14, .24, p) * (1 - sm(.95, 1.02, p));
-  const q = (p - .14) / .92;                                      // trajet de la grappe, d'en bas à gauche vers en haut à droite
-  // bord droit du texte (en px) : aucun torchon ne passe à gauche de cette limite
+  const p = -r.top / Math.max(1, r.height - innerHeight);
+  const on = sm(.2, .27, p) * (1 - sm(.95, 1.02, p));
+  bitScroll += ((-r.top) - bitScroll) * .08;                        // le scroll, lissé : les vagues grimpent quand on descend
   let txt = 0; saysEl.forEach((e) => { const b = e.querySelector(".big"); if (b) { const rr = b.getBoundingClientRect(); txt = Math.max(txt, rr.left + Math.min(rr.width, b.scrollWidth)); } });
-  const minX = mobile ? innerWidth * .52 : Math.max(txt + innerWidth * .06, innerWidth * .46);
+  const minX = mobile ? innerWidth * .5 : Math.max(txt + innerWidth * .07, innerWidth * .46);
   BITS.forEach((b) => {
     const d = b.userData;
-    b.visible = on > .01; if (!b.visible) return;
+    b.visible = on > .01 && p > .05 && p < 1.05; if (!b.visible) return;
     const dist = camera.position.z - d.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
-    const sx = (mobile ? .74 : .66) + q * (mobile ? .1 : .16) + d.ox * (mobile ? .6 : 1);   // centre de la grappe en fraction d'écran
-    const span = 1 + .9 + d.h / vh * 2;
-    const sy = -span / 2 + q * span + d.oy;                       // en fraction de hauteur, 0 = centre
-    let x = (sx - .5) * vw;
-    const lim = (minX / innerWidth - .5) * vw + d.w * .7 + .25;
-    x = Math.max(x, lim) + .12 * Math.sin(t * .3 + d.z);
-    b.position.set(x, sy * vh, d.z);
-    b.rotation.set(.12 * Math.sin(t * .35 + d.z), .3 * Math.sin(t * .22 + d.z * 2.), d.tilt + .05 * Math.sin(t * .25 + d.z));
-    d.u.uT.value = t; d.u.uFade.value = on;
+    // il sort du bas et remonte tout le long de la partie 1
+    const q = Math.max(0, Math.min(1.2, (p - .2 - d.delay * .6) / (.8 - d.delay * .3))) * d.speed;
+    const y0 = -vh / 2 - d.L - .5 + q * (vh + d.L * .85);
+    const lim = (minX / innerWidth - .5) * vw + d.W * .75 + .6;
+    const x0 = Math.max((d.fx - .5) * vw, lim);
+    b.position.set(x0, y0, d.z);
+    const T = t * .55 + bitScroll * .0042 + d.ph, pos = b.geometry.attributes.position, col = b.geometry.attributes.color, base = d.base;
+    // forme : la ligne centrale ondule (x et z), le pan se tord autour d'elle, les bords battent
+    for (let k = 0, n = pos.count; k < n; k++) {
+      const uu = base[k * 2], v = base[k * 2 + 1], s = v * d.L;
+      const free = .35 + .65 * v;                                     // le haut, libre, bouge plus
+      const cx = .9 * Math.sin(s * .32 - T * 1.1) * free + .35 * Math.sin(s * .71 - T * 1.7 + 1.3) * free;
+      const cz = .55 * Math.sin(s * .4 - T * 1.3 + .7) * free;
+      const th = .75 * Math.sin(s * .27 - T * .9 + d.ph) * free + .25 * Math.sin(s * .9 - T * 2.1);
+      const flut = .16 * Math.sin(uu * 5.5 + s * 1.1 - T * 2.6) * (Math.abs(uu) * 2) * free;
+      const w = uu * d.W, ct = Math.cos(th), st = Math.sin(th);
+      pos.setXYZ(k, cx + w * ct, s + .25 * Math.sin(uu * 3. + s * .5 - T), cz + w * st + flut);
+      // ombrage des plis : ce qui s'éloigne de la lumière et les creux s'assombrissent
+      const ao = .58 + .42 * (.5 + .5 * Math.sin(s * .4 - T * 1.3 + .7 + 1.2)) * (.75 + .25 * ct);
+      col.setXYZ(k, ao, ao * .97, ao * .93);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true; b.geometry.computeVertexNormals();
+    d.u.uFade.value = on;
   });
 }
 const clock = new THREE.Clock();
