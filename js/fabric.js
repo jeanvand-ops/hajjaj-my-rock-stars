@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v36";
+import { FABRICS, threads, grain } from "./patterns.js?v=v38";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -380,6 +380,24 @@ function resize() {
 addEventListener("resize", resize); resize();
 renderer.compile(scene, camera);
 
+// l'étoffe passe-t-elle sous le texte de l'en-tête ? (une ligne de pixels lue toutes les 8 images)
+let hdrF = 0, hdrBuf = null;
+const hdrEl = document.querySelector(".hdr");
+function hdrProbe() {
+  const gl = renderer.getContext(), bw = renderer.domElement.width, bh = renderer.domElement.height, dpr = bw / innerWidth;
+  if (!hdrBuf || hdrBuf.length !== bw * 4) hdrBuf = new Uint8Array(bw * 4);
+  const H = hdrEl ? hdrEl.offsetHeight : 64, spans = hdrEl ? [...hdrEl.children].map((e) => e.getBoundingClientRect()) : [];
+  let hit = false;
+  for (const fy of [.35, .65]) {
+    gl.readPixels(0, Math.round(bh - H * fy * dpr), bw, 1, gl.RGBA, gl.UNSIGNED_BYTE, hdrBuf);
+    for (const r of spans) {
+      for (let x = Math.max(0, Math.floor(r.left * dpr)); x < Math.min(bw, r.right * dpr); x += 3) if (hdrBuf[x * 4 + 3] > 150) { hit = true; break; }
+      if (hit) break;
+    }
+    if (hit) break;
+  }
+  window.__hdrGL = hit;
+}
 const clock = new THREE.Clock();
 let t = 0;
 renderer.setAnimationLoop(() => {
@@ -421,5 +439,6 @@ renderer.setAnimationLoop(() => {
   }
   syncProxies();
   renderer.render(scene, camera);
+  if ((++hdrF & 7) === 0) hdrProbe();
 });
 document.body.classList.add("gl-ready");

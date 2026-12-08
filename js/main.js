@@ -197,7 +197,7 @@ const SIDE = ["r", "l", "l", "l", "r"];                           // de quel cô
 const SLOT = { l: [.36, .56, .76], r: [.3, .62] };
 const plateParts = [...items].map((li, i) => {
   const lab = document.createElement("div"); lab.className = "plate__lab";
-  lab.innerHTML = `<b><span>0${i + 1}</span>${li.querySelector("button").lastChild.textContent}</b><p>${li.querySelector("p").innerHTML}</p>`;
+  lab.innerHTML = `<b>${li.querySelector("button").lastChild.textContent}<span>0${i + 1}</span></b><p>${li.querySelector("p").innerHTML}</p>`;
   plate.append(lab);
   const path = document.createElementNS(NS, "path"); path.setAttribute("pathLength", "1");
   const dot = document.createElementNS(NS, "circle"); dot.setAttribute("r", "3"); dot.style.opacity = 0;
@@ -339,4 +339,35 @@ function syncMusic() {
   musicOn = want;
   if (want) { yt.setVolume(0); yt.playVideo(); fadeTo(85); }
   else fadeTo(0, () => yt.pauseVideo());
+}
+
+/* En-tête : un fond crème translucide (comme le panneau des infos) apparaît seulement quand le texte chevauche un objet */
+{
+  const hdr = document.querySelector(".hdr"), parts = [...hdr.children];
+  const OBJ = "img, video, iframe, .info, .plate__lab, figcaption, .ana__head h2, .ana__head .label, .gal__label, .ana__photo, .say, .col, .btn, .work";
+  let on = false, offAt = 0;
+  const check = () => {
+    let hit = !!window.__hdrGL;
+    if (!hit) {
+      const H = hdr.offsetHeight;
+      outer: for (const el of parts) {
+        const r = el.getBoundingClientRect();
+        for (let k = 0; k <= 6; k++) {
+          const x = r.left + r.width * k / 6;
+          for (const y of [H * .35, H * .65]) {
+            for (const e of document.elementsFromPoint(x, y)) {
+              if (hdr.contains(e) || e.closest(".hdr-bg")) continue;
+              if (e.matches(OBJ) || e.closest(".info, .plate__lab, .work, .ana__photo")) { hit = true; break outer; }
+            }
+          }
+        }
+      }
+    }
+    const now = performance.now();
+    if (hit) { offAt = now + 450; if (!on) { on = true; document.body.classList.add("hdr-panel"); } }
+    else if (on && now > offAt) { on = false; document.body.classList.remove("hdr-panel"); }
+  };
+  let last = 0;
+  const loop = (t) => { if (t - last > 120) { last = t; check(); } requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
 }
