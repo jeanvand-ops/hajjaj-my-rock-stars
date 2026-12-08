@@ -191,19 +191,45 @@ function slices(img) {
 const weaveIn = (t, wv, at, d) => t.fromTo(wv.st, { p: 0 }, { p: 1, duration: d, ease: "none", onUpdate: wv.draw }, at);
 // la séance photo : un viseur glisse d'un détail à l'autre ; la mise au point se fait sur lui, le reste de l'œuvre est flou
 const pImg = photo.querySelector("img");
-const mono = document.createElement("img"); mono.className = "ana__mono"; mono.alt = ""; mono.setAttribute("aria-hidden", "true"); mono.src = pImg.currentSrc || pImg.src;
-const ring = document.createElement("span"); ring.className = "ana__ring"; ring.setAttribute("aria-hidden", "true");
-ring.innerHTML = "<i></i><i></i><i></i><i></i><b></b>";
-const MONO = [[76, 40, 34], [41, 19, 26], [47, 62, 34], [6, 52, 22], [50, 50, 120]];
-const MONO_TXT = ["décor · natte tissée rose", "modèle · keziah jones", "stylisme · motifs imprimés", "cadre · boîtes bleues", ""];
+// la planche d'anatomie : de chaque détail part un trait fin vers sa légende, posée autour de l'œuvre
+const plate = document.querySelector(".plate"), psvg = plate.querySelector("svg"), NS = "http://www.w3.org/2000/svg";
+const SIDE = ["r", "l", "l", "l", "r"];                           // de quel côté de l'œuvre se pose chaque légende
+const SLOT = { l: [.36, .56, .76], r: [.3, .62] };
+const plateParts = [...items].map((li, i) => {
+  const lab = document.createElement("div"); lab.className = "plate__lab";
+  lab.innerHTML = `<b><span>0${i + 1}</span>${li.querySelector("button").lastChild.textContent}</b><p>${li.querySelector("p").innerHTML}</p>`;
+  plate.append(lab);
+  const path = document.createElementNS(NS, "path"); path.setAttribute("pathLength", "1");
+  const dot = document.createElementNS(NS, "circle"); dot.setAttribute("r", "3"); dot.style.opacity = 0;
+  psvg.append(path, dot);
+  return { lab, path, dot };
+});
+function layoutPlate() {
+  const P = plate.getBoundingClientRect(), R = photo.getBoundingClientRect();
+  if (!P.width || !R.width) return;
+  const gap = 56;
+  const pos = (i) => [R.left - P.left + parseFloat(hots[i].style.getPropertyValue("--x")) / 100 * R.width, R.top - P.top + parseFloat(hots[i].style.getPropertyValue("--y")) / 100 * R.height];
+  // de chaque côté, les légendes sont rangées dans l'ordre vertical des détails : les traits ne se croisent jamais
+  const order = {}; ["l", "r"].forEach((sd) => { plateParts.map((_, i) => i).filter((i) => SIDE[i] === sd).sort((a, b) => pos(a)[1] - pos(b)[1]).forEach((i, k) => { order[i] = k; }); });
+  plateParts.forEach(({ lab, path, dot }, i) => {
+    const [x, y] = pos(i);
+    const side = SIDE[i], k = order[i];
+    const w = Math.min(280, side === "l" ? R.left - P.left - gap - 24 : P.right - R.right - gap - 24);
+    lab.style.setProperty("--w", w + "px");
+    const ly = SLOT[side][k] * P.height, lx = side === "l" ? R.left - P.left - gap - w : R.right - P.left + gap;
+    lab.style.left = lx + "px"; lab.style.top = ly + "px";
+    const ex = side === "l" ? R.left - P.left - 22 : R.right - P.left + 22, ax = side === "l" ? lx + w : lx, ay = ly + 18;
+    path.setAttribute("d", `M${x},${y} L${ex},${y} L${ax},${ay}`);
+    dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+  });
+}
+addEventListener("resize", layoutPlate); ScrollTrigger.addEventListener("refresh", layoutPlate);
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
   items.forEach((li, i) => li.classList.toggle("is-on", i === s));
   hots.forEach((h) => h.classList.toggle("is-on", +h.dataset.step === s));
-  photo.classList.toggle("is-mono", s >= 0 && s < 4);
-  if (s >= 0) ring.querySelector("b").textContent = MONO_TXT[s];
-  if (s >= 0) { const [x, y, r] = MONO[s]; gsap.to(photo, { "--mx": x + "%", "--my": y + "%", "--mr": r + "%", duration: 1.2, ease: "power3.inOut", overwrite: true }); }
+  plateParts.forEach(({ lab }, i) => lab.classList.toggle("is-past", i < s));
 }
 const t3 = tl("#anatomie", { onUpdate(self) {
   const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
@@ -217,9 +243,17 @@ t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .03 }, .2)
   .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
-const pw = slices(pImg); pImg.nextSibling.after(mono); mono.after(ring);
+const pw = slices(pImg);
 weaveIn(t3, pw, .2, .09);
-gsap.set(photo, { "--mx": "50%", "--my": "50%", "--mr": "120%" });
+// chaque étape : le trait se dessine depuis le détail, puis sa légende se pose
+layoutPlate();
+plateParts.forEach(({ lab, path, dot }, i) => {
+  const at = STEPS[i] - .03, dir = SIDE[i] === "l" ? -1 : 1;
+  t3.fromTo(dot, { opacity: 0 }, { opacity: 1, duration: .01 }, at)
+    .fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .045, ease: "power2.inOut" }, at)
+    .fromTo(lab, { opacity: 0, x: 18 * dir }, { opacity: 1, x: 0, duration: .03, ease: "power2.out" }, at + .035);
+});
+t3.to(".plate", { opacity: 0, duration: .05 }, .95);
 document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
   const st = t3.scrollTrigger, s = +b.dataset.step;
   goto(st.start + (st.end - st.start) * (STEPS[s] + .04), 1.6);

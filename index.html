@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v35">
-  <link rel="stylesheet" href="css/style.css?v=v35">
+  <link rel="stylesheet" href="css/lenis.css?v=v36">
+  <link rel="stylesheet" href="css/style.css?v=v36">
 </head>
 <body>
   <div class="dusk" aria-hidden="true"></div>
@@ -37,12 +37,13 @@
     <section class="scene s1" id="accroche" data-n="1">
       <div class="pin">
         <div class="hero">
-          <p class="label hero__tl">Musée de la musique<br>Philharmonie de Paris</p>
+          <img class="hero__tl hero__logo" src="assets/philharmonie-cream.png" alt="Musée de la musique, Philharmonie de Paris" width="709" height="279">
           <p class="label hero__tr">Exposition<br>photographie · mode · musique</p>
           <h1 class="sr">Hassan Hajjaj : My Rock Stars</h1>
-          <p class="hero__sub serif" aria-hidden="true">my rock stars</p>
+          <p class="hero__sub serif" aria-hidden="true">My Rock Stars</p>
+          <p class="hero__when"><b>Du 22 septembre 2026 au 25 avril 2027</b></p>
           <div class="hero__foot">
-            <p class="hero__dates">22.09.2026 <i></i> 25.04.2027</p>
+            <p class="hero__dates" aria-hidden="true"></p>
             <div class="hero__actions">
               <button class="btn btn--cream" id="enter">Entrer avec le son</button>
               <a class="btn btn--line" href="#billets">Réserver</a>
@@ -61,7 +62,7 @@
       <div class="pin">
         <div class="col">
           <p class="label m0">02 — manifeste</p>
-          <h2 class="m1"><span class="line">le andy warhol</span> <span class="line">de <em>marrakech</em>.</span></h2>
+          <h2 class="m1"><span class="line">Le Andy Warhol</span> <span class="line">de <em>Marrakech</em>.</span></h2>
           <p class="lead m2">Son ami Rachid Taha le surnomme <b>Andy Wahloo</b> : <em>andi walou</em>, « je n'ai rien du tout » en arabe maghrébin.</p>
           <p class="lead m3">Il télescope la culture africaine de la récupération et la culture pop. Il détourne les objets de la société de consommation et les logos des grandes marques du luxe ou de la street culture.</p>
           <p class="lead m4">Photographie, mode, design, graphisme : chez lui, une même culture matérielle.</p>
@@ -73,7 +74,7 @@
     <!-- ====== 03 · ANATOMIE D'UN PORTRAIT (séquence interactive) ====== -->
     <section class="scene s3" id="anatomie" data-n="3">
       <div class="pin">
-        <div class="ana__head"><p class="label">03 — anatomie d'un portrait</p><h2>keziah jones, <em>2011/1432</em>.</h2></div>
+        <div class="ana__head"><p class="label">03 — anatomie d'un portrait</p><h2>Keziah Jones<span class="ana__date">2011/1432</span></h2></div>
         <div class="ana__stage">
           <div class="ana__photo">
             <img src="assets/img/keziah-jones.jpg" alt="Hassan Hajjaj, Keziah Jones, 2011/1432 : le musicien pose devant une natte rose, encadré de bidons bleus.">
@@ -92,7 +93,8 @@
           <li><button type="button" data-step="3"><span>04</span>Le cadre</button><p>Sa signature : des boîtes de conserve accumulées en guise de cadre, entre zellige marocain et soupes Campbell's d'Andy Warhol.</p></li>
           <li><button type="button" data-step="4"><span>05</span>La séance</button><p>« En shooting, j'écoute tout le temps de la musique. C'est presque comme si je dansais avec l'appareil photo et avec le modèle. »</p></li>
         </ol>
-        <p class="ana__hint">Scrollez, ou touchez un numéro.</p>
+        <p class="ana__hint">Scrollez, ou touchez un point.</p>
+        <div class="plate" aria-hidden="true"><svg class="plate__svg"></svg></div>
       </div>
     </section>
 
@@ -131,7 +133,7 @@
       <div class="pin">
         <div class="col col--r">
           <p class="label a0">04 — rencontre sonore</p>
-          <h2 class="a1"><span class="line">acid <em>arab</em>.</span></h2>
+          <h2 class="a1"><span class="line">Acid <em>Arab</em>.</span></h2>
           <p class="lead a2">Sons traditionnels des cultures arabes, basses électroniques et pulsations du monde : le collectif compose la bande-son de l'exposition.</p>
           <button class="btn btn--light a3" id="listen">Écouter « Goulou Marhaba »</button>
           <ul class="inst a4">
@@ -150,7 +152,7 @@
     <section class="scene s5" id="billets" data-n="5">
       <div class="info">
         <p class="label">05 — informations pratiques</p>
-        <h2>venez vous asseoir <em>au salon</em>.</h2>
+        <h2>Venez vous asseoir <em>au salon</em>.</h2>
         <div class="info__grid">
           <div><h3>Dates</h3><p>Du 22 septembre 2026<br>au 25 avril 2027</p></div>
           <div><h3>Lieu</h3><p>Musée de la musique<br>Philharmonie de Paris<br>221 avenue Jean-Jaurès, 75019 Paris<br>Métro 5 · Tram 3b · Porte de Pantin</p></div>
@@ -167,7 +169,7 @@
 
   <footer class="credits">
     <p><b>Projet étudiant, usage strictement pédagogique.</b> Workshop storyscrolling LISAA, décembre 2026. Ce site n'est pas un site officiel de la Philharmonie de Paris.</p>
-    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Citations : entretien avec Taous Dahmani, catalogue de l'exposition (éditions Textuel). Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
+    <p>Photographies : Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Amadou &amp; Mariam, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 © Hassan Hajjaj. Acid Arab © Julien Mignot. Logo Musée de la musique – Philharmonie de Paris © Philharmonie de Paris. Citations : entretien avec Taous Dahmani, catalogue de l'exposition (éditions Textuel). Textes et visuels : dossier de presse de l'exposition, Philharmonie de Paris.</p>
     <p>Les motifs des tissus (zellige, kilim, wax, rayures gnawa) sont dessinés pour ce projet : aucun logo ni textile existant n'est reproduit.</p>
   </footer>
 
@@ -179,10 +181,10 @@
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v35"></script>
-  <script src="js/charms.js?v=v35"></script>
+  <script src="js/main.js?v=v36"></script>
+  <script src="js/charms.js?v=v36"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/fabric.js?v=v35"></script>
+  <script type="module" src="js/fabric.js?v=v36"></script>
   <script>
     // Repli : si la 3D ne démarre pas (WebGL absent, script bloqué), on montre une image fixe du tissu
     setTimeout(function () { if (!document.body.classList.contains("gl-ready")) document.body.classList.add("no-gl"); }, 4500);

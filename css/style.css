@@ -246,3 +246,28 @@ body.no-gl .hero__sub { text-shadow: 0 2px 24px rgba(0,0,0,.6); }
 .ana__head h2, .ana__head .label, .gal__label { display: inline-block; background: var(--cream); padding: .18em .42em .22em; box-shadow: 0 10px 30px rgba(40,20,10,.12); }
 .ana__head .label { padding: .5em .8em; margin-bottom: .3rem; }
 .ana__head h2 { display: table; }
+
+/* Accueil : logo du musée, dates bien lisibles */
+.hero__logo { height: clamp(34px, 4.2vw, 48px); width: auto; }
+.hero__when { position: absolute; left: 0; right: 0; top: calc(64% + clamp(2.6rem, 6vw, 6.2rem)); text-align: center; font-size: clamp(.72rem, 1vw, .9rem); letter-spacing: .3em; text-transform: uppercase; color: rgba(243,233,219,.85); text-shadow: 0 2px 14px rgba(20,8,4,.9), 0 0 3px rgba(20,8,4,.7); }
+.hero__when b { display: block; margin-top: .2rem; font-size: clamp(1.05rem, 1.7vw, 1.55rem); letter-spacing: .12em; font-weight: 600; color: var(--cream); }
+.hero__dates { visibility: hidden; }
+/* Cartel : le nom en grand, la date plus petite et sans serif */
+.ana__date { display: inline-block; margin-left: .5em; font-family: var(--sans); font-style: normal; font-size: .3em; font-weight: 500; letter-spacing: .14em; color: var(--muted); vertical-align: .55em; }
+/* 03 · Planche d'anatomie : des traits fins partent de chaque détail vers sa légende, comme une planche de sciences naturelles */
+.plate { display: none; }
+@media (min-width: 861px) {
+  .plate { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .plate__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plate__svg path { fill: none; stroke: var(--saffron); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .plate__svg circle { fill: var(--saffron); }
+  .plate__lab { position: absolute; width: var(--w, 260px); background: var(--cream); padding: .8rem 1rem .9rem; box-shadow: 0 12px 30px rgba(40,20,10,.14); opacity: 0; transition: box-shadow .4s; }
+  .plate__lab b { display: flex; gap: .6rem; align-items: baseline; font-weight: 500; font-size: 1rem; }
+  .plate__lab b span { font-size: .66rem; letter-spacing: .16em; color: var(--saffron); font-variant-numeric: tabular-nums; }
+  .plate__lab p { font-size: .82rem; line-height: 1.4; color: #3f3127; margin-top: .3rem; }
+  .plate__lab.is-past { filter: saturate(.6); }
+  .plate__lab.is-past p { color: #7a685a; }
+  .ana__steps { display: none; }
+  .ana__ring, .ana__mono { display: none !important; }
+}
+@media (min-width: 861px) { .hot::after { display: none; } }
