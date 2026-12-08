@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v48";
+import { FABRICS, threads, grain } from "./patterns.js?v=v49";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -71,7 +71,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 const CLOTH = /* glsl */`
 uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
 uniform sampler2D uWordTex, uSideTex, uWideTex, uNearTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
-uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
+uniform vec2 uView, uCam; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
 ${NOISE}
 float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
@@ -149,16 +149,23 @@ float wordMask(sampler2D t, vec3 p) {
   return texture2D(t, uv).r;
 }
 float nestH(vec3 p) {
-  // pentes douces uniquement (jamais plus raides qu'environ 35°) : aucune paroi où le motif pourrait s'étirer
-  float mid = wordMask(uWordTex, p), wide = wordMask(uWideTex, p);
-  float dent = smoothstep(.05, .95, mid);                                    // le tissu s'enfonce sous la lettre
-  float swell = smoothstep(.0, .75, wide) * (1. - dent);                     // et remonte en un large bourrelet autour
-  float folds = sin(wide * 5. + snoise(vec3(p.xy * .22, uTime * .04)) * 1.6) * smoothstep(.05, .6, wide) * (1. - dent);
-  return -.7 * dent + 1.25 * swell + .24 * folds;
+  float near = wordMask(uNearTex, p), mid = wordMask(uWordTex, p), wide = wordMask(uWideTex, p);
+  float ou = 1. - smoothstep(.15, .6, near);
+  float dent = smoothstep(.2, .9, near);                                          // creux franc sous chaque lettre
+  float rim = smoothstep(.05, .75, mid) * ou;                                     // bourrelet serré contre la lettre
+  float swell = smoothstep(.02, .6, wide) * ou;                                   // le drap remonte largement autour
+  float folds = sin(mid * 9. + wide * 6. + snoise(vec3(p.xy * .4, uTime * .05)) * 2.) * swell;   // gros plis qui épousent le contour
+  return -2.4 * dent + 1.05 * swell + .8 * rim + .34 * folds;
 }
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
-  if (uHero > .01) p.z += uHero * nestH(p);
+  if (uHero > .01) {
+    // le creux est poussé le long du rayon de la caméra : chaque point du tissu reste exactement au même endroit à l'écran.
+    // le motif ne bouge donc jamais (aucune strie, aucun étirement) ; seuls la lumière et les ombres dessinent le relief
+    float dz = uHero * nestH(p), k = (uCam.y - p.z - dz) / (uCam.y - p.z);
+    vec2 pl = vec2(sin(uRot), cos(uRot)) * uCam.x;
+    p.xy = k * p.xy + (k - 1.) * pl; p.z += dz;
+  }
   float T = layAt(q.y);
   if (T > 0.) {
     // on interpole séparément la ligne centrale et la largeur : l'étoffe garde toute sa largeur en se couchant
@@ -193,14 +200,14 @@ const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
   uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNearTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
-  uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
+  uView: { value: new THREE.Vector2(24, 15) }, uCam: { value: new THREE.Vector2(0, 24) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
   uHZ: { value: mobile ? new THREE.Vector3(.3, -.02, -.33) : new THREE.Vector3(-.02, -.3, -.6) },   // décalage perpendiculaire
   uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
 };
 // trois lés cousus bord à bord : tant qu'ils sont réunis on ne voit qu'une étoffe ; ensuite ils se déchirent
-const SX = mobile ? 22 : 44, SY = mobile ? 360 : 720, parts = [];
+const SX = mobile ? 30 : 72, SY = mobile ? 360 : 720, parts = [];
 for (let k = 0; k < 3; k++) {
   const g = new THREE.PlaneGeometry(1 / 3, 1, SX, SY); g.translate((k - 1) / 3, .5, 0);
   g.setAttribute("aStrip", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(k), 1));
@@ -210,7 +217,7 @@ function mergeGeometries(list) {
   const out = new THREE.BufferGeometry(), idx = [], at = {};
   let off = 0;
   for (const g of list) {
-    for (const n of ["position", "normal", "uv", "aStrip"]) (at[n] ||= []).push(...g.attributes[n].array);
+    for (const n of ["position", "normal", "uv", "aStrip"]) { const arr = (at[n] ||= []), src = g.attributes[n].array; for (let i = 0; i < src.length; i++) arr.push(src[i]); }
     for (const i of g.index.array) idx.push(i + off);
     off += g.attributes.position.count;
   }
@@ -274,7 +281,7 @@ mat.onBeforeCompile = (sh) => {
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
-      float ao = (1.0 - clamp(cav, 0.0, .62)) * (1. - .8 * smoothstep(.03, .5, vNest)) * (1. - .48 * smoothstep(.05, .85, vHalo));   // le creux au bord des lettres, dans l'ombre   // le creux autour des lettres, dans l'ombre
+      float ao = (1.0 - clamp(cav, 0.0, .62)) * (1. - .82 * smoothstep(.03, .5, vNest)) * (1. - .4 * smoothstep(.05, .85, vHalo));   // le creux au bord des lettres, dans l'ombre   // le creux autour des lettres, dans l'ombre
       diffuseColor.rgb *= fab * ao * mix(.8, 1.06, gr) * (1. + .22 * vT);   // les bandes, plus à plat, restent claires
       // les fils libres sont plus pâles, comme la trame qui se défait
       if (fray > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .6) * 1.35 + .03, smoothstep(.3, 1., fray) * .55);`)
@@ -458,7 +465,7 @@ renderer.setAnimationLoop(() => {
   U.uPos.value.set(G.gx * (mobile ? .3 : 1), G.gy, 0); U.uLift.value = G.lift;
   U.uWrap.value = G.wrap; U.uTear.value = G.tear; U.uJoin.value = Math.max(0, Math.min(1, G.join || 0));
   key.shadow.intensity = 1 - .5 * Math.min(1, G.tear);   // sur les bandes : des ombres légères, le tissu reste clair
-  U.uHero.value = Math.max(0, Math.min(1, G.hero)); U.uRot.value = cloth.rotation.z;
+  U.uHero.value = Math.max(0, Math.min(1, G.hero)); U.uCam.value.set(cloth.position.y, camera.position.z); U.uRot.value = cloth.rotation.z;
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;
   U.uTexA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]];
   U.uTexB.value = TEX[G.seq[Math.min(a + 1, G.seq.length - 1)]];
