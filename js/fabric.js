@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v56";
+import { FABRICS, threads, grain } from "./patterns.js?v=v57";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -449,64 +449,112 @@ function hdrProbe() {
   }
   window.__hdrGL = hit;
 }
-/* Partie 1 : de petits morceaux d'étoffe tombent doucement du haut vers le bas pendant le scroll, derrière la grande étoffe.
-   Chacun a son couloir et sa profondeur : ils ne se touchent jamais, ni entre eux ni avec la grande étoffe. */
+/* Partie 1 : de longs « torchons » d'étoffe usée remontent avec le scroll, en grappe, du bas vers le haut à droite,
+   comme s'ils accompagnaient la grande étoffe. Même matière qu'elle, effilochés, franges aux deux bouts, usés par endroits.
+   Ils restent toujours à droite du texte, devant la grande étoffe (z ≥ 4.4, chacun à sa profondeur : aucune collision). */
 const BITS = [];
 {
-  const KINDS = ["bleu", "vert", "majorelle", "rose", "keziah", "alicia", "billie", "amadou"];
-  const N = mobile ? 5 : 8;
+  const KINDS = ["bleu", "majorelle", "vert", "billie", "rose", "alicia", "amadou"];
+  // grappe (comme la référence) : décalages en fraction d'écran, largeur et longueur en unités monde
+  const LAY = [
+    [-.12, -.26, .5, 5.2], [-.05, .02, .36, 3.9], [.02, -.34, .66, 6.4], [.08, .12, .44, 4.6],
+    [.14, -.16, .78, 6.9], [-.03, .36, .32, 3.4], [.17, .4, .54, 5.4]];
+  const N = mobile ? 4 : LAY.length;
+  const hash = (i) => { const x = Math.sin(i * 91.7 + 7.3) * 43758.5; return x - Math.floor(x); };
   for (let i = 0; i < N; i++) {
-    const w = 1.5 + (i * 37 % 5) * .12, h = w * 1.45;
-    const g = new THREE.PlaneGeometry(w, h, 16, 24);
-    const u = { uT: { value: 0 }, uPh: { value: i * 1.7 }, uFade: { value: 0 }, uSz: { value: new THREE.Vector2(w, h) }, uOff: { value: new THREE.Vector2(i * .37, i * .61) }, uTex: { value: TEX[KINDS[i % KINDS.length]] } };
-    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd), specularIntensity: .45,
-      normalMap: nrm, normalScale: new THREE.Vector2(.45, .45), side: THREE.DoubleSide, transparent: true });
+    const [ox, oy, w0, h0] = LAY[i], w = w0 * (mobile ? 1.6 : 2.3), h = h0 * (mobile ? .8 : 1);
+    const g = new THREE.PlaneGeometry(w, h, 10, 80);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let k = 0; k < pos.count; k++) uv.setXY(k, pos.getX(k) / 4 + i * .3, pos.getY(k) / 4);
+    const u = { uT: { value: 0 }, uPh: { value: i * 1.9 }, uFade: { value: 0 }, uSz: { value: new THREE.Vector2(w, h) },
+      uOff: { value: new THREE.Vector2(hash(i) * 3., hash(i + 9) * 3.) }, uTex: { value: TEX[KINDS[i % KINDS.length]] }, uSeed: { value: hash(i + 3) } };
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .66, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd), specularIntensity: .4,
+      normalMap: nrm, normalScale: new THREE.Vector2(.5, .5), side: THREE.DoubleSide, transparent: true });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = "uniform float uT, uPh; uniform vec2 uSz; varying vec2 vQ;\n" + sh.vertexShader
         .replace("#include <beginnormal_vertex>", `
           vec2 q = position.xy;
-          float a1 = .32, k1 = 2.2, a2 = .14, k2 = 3.1;
-          float dz = a1 * sin(q.y * k1 + uT * 1.1 + uPh) + a2 * sin(q.x * k2 - uT * .8 + uPh * 2.);
-          float dx = a2 * k2 * cos(q.x * k2 - uT * .8 + uPh * 2.), dy = a1 * k1 * cos(q.y * k1 + uT * 1.1 + uPh);
-          vec3 objectNormal = normalize(vec3(-dx, -dy, 1.));`)
-        .replace("#include <begin_vertex>", "vec3 transformed = vec3(q, dz); vQ = q / uSz + .5;");
-      sh.fragmentShader = "uniform sampler2D uTex; uniform vec2 uSz, uOff; uniform float uFade, uT; varying vec2 vQ;\n" + sh.fragmentShader
+          // un long pan qui ondule : de grandes vagues lentes le long de la longueur, un peu de torsion
+          float a1 = .2, k1 = 1.3, a2 = .06, k2 = 3.;
+          float ph1 = q.y * k1 - uT * .9 + uPh, ph2 = q.x * k2 + q.y * .7 - uT * .6 + uPh * 2.;
+          float dz = a1 * sin(ph1) + a2 * sin(ph2);
+          float sx = .16 * sin(q.y * .55 - uT * .5 + uPh);
+          float dzdx = a2 * k2 * cos(ph2), dzdy = a1 * k1 * cos(ph1) + a2 * .7 * cos(ph2);
+          vec3 objectNormal = normalize(vec3(-dzdx, -dzdy, 1.));`)
+        .replace("#include <begin_vertex>", "vec3 transformed = vec3(q.x + sx, q.y, dz); vQ = q / uSz + .5;");
+      sh.fragmentShader = `uniform sampler2D uTex; uniform vec2 uSz, uOff; uniform float uFade, uT, uSeed; varying vec2 vQ;
+        float h1(float n) { return fract(sin(n * 12.9898 + uSeed * 78.2) * 43758.5); }
+        float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed * 31.) * 43758.5); }
+        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+        float fbm(vec2 p) { return .55 * vn(p) + .3 * vn(p * 2.3 + 4.1) + .15 * vn(p * 5.1 + 1.7); }
+        ` + sh.fragmentShader
         .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-          // bords effilochés, comme la grande étoffe
-          vec2 dd = min(vQ, 1. - vQ) * uSz; float de = min(dd.x, dd.y), e01 = de / .16;
-          if (e01 < 1.) {
-            float along = dd.x < dd.y ? vQ.y * uSz.y : vQ.x * uSz.x;
-            float tt = along * 17., id = floor(tt), hh = fract(sin(id * 12.9898 + uOff.x * 50.) * 43758.5);
-            bool th = fract(tt) < .36 && (1. - e01) < .15 + hh * hh * .7;
-            if (e01 < .55 + .1 * sin(along * 3.1) && !th) discard;
+          vec2 P = vQ * uSz;                       // coordonnées en unités monde
+          float dl = min(P.x, uSz.x - P.x);        // distance au bord long
+          float de = min(P.y, uSz.y - P.y);        // distance au bout
+          // bords longs effilochés et irréguliers : le tissu s'est défait par endroits
+          float edgeW = .07 + .12 * fbm(vec2(P.y * 1.6, uSeed * 9.));
+          if (dl < edgeW) {
+            float tt = P.y * 30., id = floor(tt), hh = h1(id);
+            bool th = fract(tt) < .4 && (1. - dl / edgeW) < .25 + hh * hh * .8;
+            if (!th) discard;
+          }
+          // franges aux deux bouts, comme un torchon : seuls les fils de chaîne restent, de longueurs inégales
+          float bottom = P.y < uSz.y * .5 ? 1. : 0.;
+          float fr = mix(.22, .5, bottom) * (.7 + .6 * fbm(vec2(P.x * 3., uSeed * 5. + bottom)));
+          if (de < fr) {
+            float tt = P.x * 34., id = floor(tt), hh = h1(id + bottom * 50.);
+            float len = fr * (.35 + .65 * hh * hh) + .04 * sin(P.x * 9.);
+            bool th = fract(tt) < .42 && de > fr - len;
+            if (!th) discard;
+          }
+          // usure : des trous où l'on voit la trame à nu, plus nombreux près des bords
+          float edgeK = 1. - smoothstep(.0, .45, min(dl, de) / max(.001, uSz.x * .5));
+          float wear = fbm(P * 2.2 + uOff * 7.) * .85 + edgeK * .32;
+          float bare = smoothstep(.7, .76, wear);
+          if (bare > .5) {
+            vec2 gr = fract(P * 15.);
+            if (gr.x < .5 && gr.y < .5) discard;          // trame lâche
+            if (wear > .86 && (gr.x < .75 || gr.y < .75)) discard; // vrais trous
           }`)
         .replace("#include <map_fragment>", `
-          vec3 fab = pow(texture2D(uTex, vQ * uSz / 4. + uOff).rgb, vec3(2.2));
+          vec3 fab = pow(texture2D(uTex, P / 4. + uOff).rgb, vec3(2.2));
+          // tissu passé : couleur délavée par plaques et vers les zones usées
+          float fade = smoothstep(.5, .75, wear) * .4 + .1 * vn(P * .8 + 3.);
+          fab = mix(fab, vec3(dot(fab, vec3(.3, .55, .15))) * vec3(1.18, 1.06, .9) + .06, fade);
           diffuseColor.rgb *= fab;
           diffuseColor.a *= uFade;`);
     };
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.visible = false;
-    mesh.userData = { u, lane: i, z: -6.2 - (i % 3) * 1.1, speed: .9 + (i * 53 % 7) * .08, seed: (i * .618) % 1, rx: .3 + (i % 4) * .1, h };
+    mesh.userData = { u, ox, oy, w, h, z: 4.4 + i * .6, tilt: -.08 + hash(i + 5) * .16 };
     scene.add(mesh); BITS.push(mesh);
   }
 }
-const accroche = document.getElementById("accroche");
+const accroche = document.getElementById("accroche"), saysEl = [...document.querySelectorAll("#accroche .say")];
+const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 function updateBits(t) {
   const r = accroche.getBoundingClientRect();
-  // présents pendant toute la partie 1, ils s'effacent dès qu'on la quitte
-  const on = Math.max(0, Math.min(1, (r.bottom - innerHeight * .3) / (innerHeight * .5))) * Math.max(0, Math.min(1, (innerHeight - r.top) / innerHeight));
-  const N = BITS.length;
+  const p = -r.top / Math.max(1, r.height - innerHeight);       // avancée dans la partie 1
+  // ni sur l'écran d'accueil, ni après la partie 1
+  const on = sm(.14, .24, p) * (1 - sm(.95, 1.02, p));
+  const q = (p - .14) / .92;                                      // trajet de la grappe, d'en bas à gauche vers en haut à droite
+  // bord droit du texte (en px) : aucun torchon ne passe à gauche de cette limite
+  let txt = 0; saysEl.forEach((e) => { const b = e.querySelector(".big"); if (b) { const rr = b.getBoundingClientRect(); txt = Math.max(txt, rr.left + Math.min(rr.width, b.scrollWidth)); } });
+  const minX = mobile ? innerWidth * .52 : Math.max(txt + innerWidth * .06, innerWidth * .46);
   BITS.forEach((b) => {
     const d = b.userData;
     b.visible = on > .01; if (!b.visible) return;
     const dist = camera.position.z - d.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
-    const span = vh + d.h * 2.4;
-    // chacun descend dans son couloir ; la descente suit le scroll (et un très léger souffle)
-    const y = vh / 2 + d.h - ((-r.top / innerHeight * 4.2 * d.speed + t * .05 + d.seed * span) % span + span) % span;
-    const x = (-vw / 2) + (d.lane + .5) * vw / N + .35 * Math.sin(t * .3 + d.lane);
-    b.position.set(x, y, d.z);
-    b.rotation.set(.25 * Math.sin(t * .4 + d.lane), d.rx * Math.sin(t * .25 + d.lane * 2.), .5 * Math.sin(t * .2 + d.lane) + (-r.top / innerHeight) * .25);
+    const sx = (mobile ? .74 : .66) + q * (mobile ? .1 : .16) + d.ox * (mobile ? .6 : 1);   // centre de la grappe en fraction d'écran
+    const span = 1 + .9 + d.h / vh * 2;
+    const sy = -span / 2 + q * span + d.oy;                       // en fraction de hauteur, 0 = centre
+    let x = (sx - .5) * vw;
+    const lim = (minX / innerWidth - .5) * vw + d.w * .7 + .25;
+    x = Math.max(x, lim) + .12 * Math.sin(t * .3 + d.z);
+    b.position.set(x, sy * vh, d.z);
+    b.rotation.set(.12 * Math.sin(t * .35 + d.z), .3 * Math.sin(t * .22 + d.z * 2.), d.tilt + .05 * Math.sin(t * .25 + d.z));
     d.u.uT.value = t; d.u.uFade.value = on;
   });
 }
