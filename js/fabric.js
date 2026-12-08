@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v23";
+import { FABRICS, threads, grain } from "./patterns.js?v=v24";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -71,7 +71,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 const CLOTH = /* glsl */`
 uniform float uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
 uniform sampler2D uWordTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
-uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse; uniform vec2 uMouseV; uniform vec4 uDrape;   // souris : position (xy), force (z), et direction du geste
+uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
 ${NOISE}
 float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
@@ -114,12 +114,10 @@ vec3 band(vec2 q, float k, float sep) {
   // position de chaque lé dans l'étoffe entière (bord à bord, le premier en haut)
   float cd = k < .5 ? .5 * (uHW.x + uHW.y) * uView.x : (k < 1.5 ? 0. : -.5 * (uHW.y + uHW.z) * uView.x);
   float kp = k * sep;                                          // ce qui est propre à chaque bande n'apparaît qu'en se séparant
-  float fl = sin(sep * 3.14159);                               // pendant la séparation : un coup de vent qui fait claquer les bandes
-  sep = sep + fl * .12;                                        // léger dépassement, puis retour en place
   vec2 c = d * ((.5 - v) * uLen) + n * (sel(uHZ, k) * uView.y * sep
          + .7 * sin(s * .14 + uPhase * .8 + kp * 2.) + .25 * sin(s * .37 - uTime * .25 + kp));
-  float z = mix(-2.4, -1.4 - k * 1.1, sep) + .9 * sin(s * .19 + kp + uPhase) + fl * (1.1 * sin(s * .45 - sep * 9. + k * 1.3) + .8);
-  float th = .7 * sin(s * .12 + uPhase + kp * 1.7) + .28 * sin(s * .29 - uTime * .2) + fl * (k - 1.) * 1.4 * sin(s * .2 - sep * 6.);
+  float z = mix(-2.4, -1.4 - k * 1.1, sep) + .9 * sin(s * .19 + kp + uPhase);
+  float th = .7 * sin(s * .12 + uPhase + kp * 1.7) + .28 * sin(s * .29 - uTime * .2);
   vec3 wd = vec3(n * cos(th), sin(th)), nd = vec3(-n * sin(th), cos(th));
   float uu = mix(q.x * 3., ul + k * 1.7, sep);
   float r = uAmp * (.75 * snoise(vec3(uu * .45, s * .13, uTime * .1))
@@ -133,28 +131,17 @@ vec3 clothP(vec2 q) {
   if (T > 0.) p = mix(p, band(q, aStrip, sepAt(q.y)), T);
   // un léger souffle de vent là où passe la souris
   if (uMouse.z > .001) {
-    float dm = length(p.xy - uMouse.xy), fall = exp(-dm * dm / 6.);
-    // le tissu est emporté sur le côté dans le sens du geste, avec une petite onde
-    p.xy += uMouseV * uMouse.z * fall * 1.6;
-    p.z += uMouse.z * fall * (.45 * sin(dm * 1.3 - uTime * 3.) + .55);
+    float dm = length(p.xy - uMouse.xy);
+    p.z += uMouse.z * exp(-dm * dm / 7.) * (.55 * sin(dm * 1.4 - uTime * 3.2) + .35);
   }
-  // essai 4 : l'étoffe vient se froncer autour du bouton Réserver (xy : bouton, z/w : demi-largeur et force)
-  if (uDrape.w > .001) {
-    float dy = p.y - uDrape.y, fy = exp(-dy * dy / 9.) * uDrape.w;
-    float cx = ribbon(vec2(0., q.y)).x, k = clamp(uDrape.z * 1.35 / (uWid * .5), .2, 1.);
-    float rx = (p.x - cx) / (uWid * .5);
-    p.x = mix(p.x, uDrape.x + (p.x - cx) * k, fy);
-    // les plis convergent vers la fronce, l'étoffe gonfle un peu de part et d'autre du bouton
-    p.z += fy * (.55 * sin(rx * 11. + dy * .35) * (1. - k) + .9 * exp(-dy * dy / 2.5) * (1. - .5 * rx * rx));
-  }
-  // accueil : le tissu passe devant et derrière HAJJAJ ; contre une lettre, il est repoussé du côté où il se trouve
+  // accueil : le mot HAJJAJ est devant ; derrière chaque lettre, le tissu se creuse comme s'il l'enveloppait
   if (uHero > .01) {
     float c = cos(uRot), sn = sin(uRot);
     vec2 w = vec2(c * p.x - sn * p.y, sn * p.x + c * p.y);
     vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
     if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
       float m = texture2D(uWordTex, uv).r * uHero;
-      p.z += m * .85 * tanh(p.z / .35);
+      p.z = mix(p.z, smin(p.z, -.35 - .6 * m, .5), smoothstep(.02, .4, m));
     }
   }
   return p;
@@ -170,11 +157,11 @@ const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
   uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
-  uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uMouseV: { value: new THREE.Vector2() }, uDrape: { value: new THREE.Vector4() }, uPos: { value: new THREE.Vector3() },
+  uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
   uHZ: { value: mobile ? new THREE.Vector3(.3, -.02, -.33) : new THREE.Vector3(-.02, -.3, -.6) },   // décalage perpendiculaire
-  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .5 }
+  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
 };
 // trois lés cousus bord à bord : tant qu'ils sont réunis on ne voit qu'une étoffe ; ensuite ils se déchirent
 const SX = mobile ? 22 : 44, SY = mobile ? 360 : 720, parts = [];
@@ -237,7 +224,7 @@ mat.onBeforeCompile = (sh) => {
 `)
     .replace("#include <map_fragment>", `
       vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
-      embH = dot(mix(texture2D(uTexA, vPat, 2.5).rgb, texture2D(uTexB, vPat, 2.5).rgb, vMix), vec3(.3, .59, .11));   // le motif est brodé : il sort de la toile
+      embH = dot(mix(texture2D(uTexA, vPat, 1.5).rgb, texture2D(uTexB, vPat, 1.5).rgb, vMix), vec3(.3, .59, .11));   // le motif est brodé : il sort de la toile
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
@@ -249,7 +236,7 @@ mat.onBeforeCompile = (sh) => {
       {
         // relief de broderie : la pente du motif incline la normale (comme un jacquard)
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-        float bx = clamp(dFdx(embH), -.08, .08) * uEmb, by = clamp(dFdy(embH), -.08, .08) * uEmb;
+        float bx = dFdx(embH) * uEmb, by = dFdy(embH) * uEmb;
         vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
         float det = dot(sx, r1) * (gl_FrontFacing ? 1. : -1.);
         normal = normalize(abs(det) * normal - sign(det) * (bx * r1 + by * r2));
@@ -282,24 +269,22 @@ function syncProxies() {
     if (a && shown(a)) els.push(a, st);
     else document.querySelectorAll(".work").forEach((w) => { if (els.length < 2 && shown(w)) els.push(w.querySelector("img"), w.querySelector("figcaption")); });
   }
-  const vh0 = 2 * (camera.position.z + .9) * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
+  const vh0 = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
   proxies.forEach((m, i) => {
     const el = els[i], r = el && el.getBoundingClientRect();
     m.visible = !!(r && r.width > 10 && r.bottom > 0 && r.top < innerHeight);
     if (!m.visible) return;
-    m.position.set(((r.left + r.width / 2) / innerWidth - .5) * vw0, -((r.top + r.height / 2) / innerHeight - .5) * vh0, -.9);   // juste devant les bandes : une ombre courte, juste derrière la carte
-    m.scale.set(r.width / innerWidth * vw0 * .96, r.height / innerHeight * vh0 * .96, 1);
+    m.position.set(((r.left + r.width / 2) / innerWidth - .5) * vw0, -((r.top + r.height / 2) / innerHeight - .5) * vh0, 1.2);
+    m.scale.set(r.width / innerWidth * vw0, r.height / innerHeight * vh0, 1);
   });
 }
 
 /* Souris : un souffle d'autant plus fort qu'elle bouge vite, qui retombe doucement */
-const mouse = { x: 0, y: 0, tx: 0, ty: 0, f: 0, vx: 0, vy: 0 };
+const mouse = { x: 0, y: 0, tx: 0, ty: 0, f: 0 };
 addEventListener("pointermove", (e) => {
   const vh0 = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw0 = vh0 * camera.aspect;
   const nx = (e.clientX / innerWidth - .5) * vw0, ny = -(e.clientY / innerHeight - .5) * vh0;
-  const dx = nx - mouse.tx, dy = ny - mouse.ty, l = Math.hypot(dx, dy);
-  mouse.f = Math.min(1, mouse.f + l * .16);
-  if (l > 1e-4) { mouse.vx += (dx / l - mouse.vx) * .3; mouse.vy += (dy / l - mouse.vy) * .3; }
+  mouse.f = Math.min(1, mouse.f + Math.hypot(nx - mouse.tx, ny - mouse.ty) * .12);
   mouse.tx = nx; mouse.ty = ny;
 }, { passive: true });
 
@@ -323,7 +308,7 @@ async function makeWord() {
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
   word.receiveShadow = false; word.castShadow = true;
-  // le titre est un vrai objet de la scène : le tissu passe devant et derrière
+  word.renderOrder = 10; m.depthTest = false;                    // le titre reste toujours devant le tissu
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
   scene.add(word); resize();
 }
@@ -369,12 +354,8 @@ renderer.setAnimationLoop(() => {
   }
   if (!reduce && !mobile) {
     mouse.x += (mouse.tx - mouse.x) * .08; mouse.y += (mouse.ty - mouse.y) * .08; mouse.f *= .965;
-    U.uMouse.value.set(mouse.x, mouse.y - cloth.position.y, mouse.f); U.uMouseV.value.set(mouse.vx, mouse.vy);
+    U.uMouse.value.set(mouse.x, mouse.y - cloth.position.y, mouse.f * .9);
   }
-  // essai 4 : drapé autour du bouton (G.drape est fourni par experiments.js)
-  const dr = G.drape || 0;
-  U.uDrape.value.set(G.drapeX || 0, (G.drapeY || 0) - cloth.position.y, G.drapeW || 1, dr);
-  if (dr > .001) U.uPos.value.x = (G.gx * (mobile ? .3 : 1)) * (1 - dr) + (G.drapeX || 0) * dr;
   syncProxies();
   renderer.render(scene, camera);
 });
