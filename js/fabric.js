@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v30";
+import { FABRICS, threads, grain } from "./patterns.js?v=v31";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -326,7 +326,7 @@ async function makeWord() {
   L.forEach((ch) => { xs.push(x); g.fillText(ch, x, 640); x += g.measureText(ch).width + gap; });
   // carte des côtés : noir = l'étoffe passe derrière la lettre ; blanc = elle passe devant, mais seulement sur une partie
   // de la lettre (la boucle du J, la barre du A et du H), pour que le titre reste toujours lisible
-  const FRONT = { H: [.42, .6], A: [.56, .74], J: [.66, 1.02] };
+  const FRONT = { H: [0, 0], A: [.56, .74], J: [0, 0] };          // seule la barre des A passe sous l'étoffe ; les J restent toujours devant
   const lc = document.createElement("canvas"); lc.width = 512; lc.height = 150;
   const lg = lc.getContext("2d"); lg.textAlign = "left"; lg.textBaseline = "middle"; lg.font = `400 ${fs / 8}px "Anton", Impact, sans-serif`;
   lg.fillStyle = "#000"; lg.strokeStyle = "#000"; lg.lineWidth = 8;
