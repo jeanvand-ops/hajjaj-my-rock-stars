@@ -244,3 +244,16 @@ body.is-dark .meter, body.is-night .meter { color: var(--cream); background: rgb
 .tiles { position: absolute; inset: -14px; pointer-events: none; z-index: -1; }
 .tiles i { position: absolute; width: 10px; height: 10px; border-radius: 1.5px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35); }
 .work figcaption { position: relative; }
+
+/* ---------- Essais (réversibles) : titres tissés, bouton drapé ---------- */
+.exp .wv-w { display: inline-block; white-space: nowrap; }
+.exp .wv { display: inline-block; transform-origin: 50% 50%; will-change: transform; }
+.exp .m1, .exp .ana__head h2, .exp .a1, .exp .info h2 { position: relative; }
+.exp .weft { position: absolute; left: -.2em; right: -.2em; top: 56%; height: 2px; background: linear-gradient(90deg, transparent, #f08a1c 12%, #f08a1c 88%, transparent); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+@media (min-width: 861px) {
+  .exp .info { background: none; backdrop-filter: none; box-shadow: none; position: relative; isolation: isolate; }
+  .exp .info::before { content: ""; position: absolute; inset: 0 0 var(--cut, 0) 0; z-index: -1; background: rgba(248,241,230,.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 4px; box-shadow: 0 30px 80px rgba(60,30,10,.18); }
+  .exp .info__cta { position: relative; z-index: 1; }
+  .exp .info__cta .btn { box-shadow: 0 18px 40px rgba(40,15,0,.45); }
+  .exp .info__cta p { background: var(--cream); color: var(--ink); padding: .5em .8em; box-shadow: 0 10px 30px rgba(40,20,10,.15); }
+}

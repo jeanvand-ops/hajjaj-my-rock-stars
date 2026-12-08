@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v22";
+import { FABRICS, threads, grain } from "./patterns.js?v=v23";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -71,7 +71,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 const CLOTH = /* glsl */`
 uniform float uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
 uniform sampler2D uWordTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
-uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse; uniform vec2 uMouseV;   // souris : position (xy), force (z), et direction du geste
+uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse; uniform vec2 uMouseV; uniform vec4 uDrape;   // souris : position (xy), force (z), et direction du geste
 attribute float aStrip;
 ${NOISE}
 float sel(vec3 a, float k) { return k < .5 ? a.x : (k < 1.5 ? a.y : a.z); }
@@ -138,6 +138,15 @@ vec3 clothP(vec2 q) {
     p.xy += uMouseV * uMouse.z * fall * 1.6;
     p.z += uMouse.z * fall * (.45 * sin(dm * 1.3 - uTime * 3.) + .55);
   }
+  // essai 4 : l'étoffe vient se froncer autour du bouton Réserver (xy : bouton, z/w : demi-largeur et force)
+  if (uDrape.w > .001) {
+    float dy = p.y - uDrape.y, fy = exp(-dy * dy / 9.) * uDrape.w;
+    float cx = ribbon(vec2(0., q.y)).x, k = clamp(uDrape.z * 1.35 / (uWid * .5), .2, 1.);
+    float rx = (p.x - cx) / (uWid * .5);
+    p.x = mix(p.x, uDrape.x + (p.x - cx) * k, fy);
+    // les plis convergent vers la fronce, l'étoffe gonfle un peu de part et d'autre du bouton
+    p.z += fy * (.55 * sin(rx * 11. + dy * .35) * (1. - k) + .9 * exp(-dy * dy / 2.5) * (1. - .5 * rx * rx));
+  }
   // accueil : le tissu passe devant et derrière HAJJAJ ; contre une lettre, il est repoussé du côté où il se trouve
   if (uHero > .01) {
     float c = cos(uRot), sn = sin(uRot);
@@ -161,7 +170,7 @@ const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
   uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
-  uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uMouseV: { value: new THREE.Vector2() }, uPos: { value: new THREE.Vector3() },
+  uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uMouseV: { value: new THREE.Vector2() }, uDrape: { value: new THREE.Vector4() }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
   uHZ: { value: mobile ? new THREE.Vector3(.3, -.02, -.33) : new THREE.Vector3(-.02, -.3, -.6) },   // décalage perpendiculaire
@@ -362,6 +371,10 @@ renderer.setAnimationLoop(() => {
     mouse.x += (mouse.tx - mouse.x) * .08; mouse.y += (mouse.ty - mouse.y) * .08; mouse.f *= .965;
     U.uMouse.value.set(mouse.x, mouse.y - cloth.position.y, mouse.f); U.uMouseV.value.set(mouse.vx, mouse.vy);
   }
+  // essai 4 : drapé autour du bouton (G.drape est fourni par experiments.js)
+  const dr = G.drape || 0;
+  U.uDrape.value.set(G.drapeX || 0, (G.drapeY || 0) - cloth.position.y, G.drapeW || 1, dr);
+  if (dr > .001) U.uPos.value.x = (G.gx * (mobile ? .3 : 1)) * (1 - dr) + (G.drapeX || 0) * dr;
   syncProxies();
   renderer.render(scene, camera);
 });
