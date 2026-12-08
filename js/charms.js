@@ -47,6 +47,37 @@
   const DRAW = { can, bottle, tea };
   const dark = () => document.body.classList.contains("is-dark") || document.body.classList.contains("is-night");
 
+  // le petit « tink » métallique quand deux breloques se cognent (synthétisé, seulement si le son du site est activé)
+  let ac = null;
+  const soundOn = () => document.getElementById("sound")?.getAttribute("aria-pressed") === "true";
+  function tink(force) {
+    if (!soundOn()) return;
+    try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (ac.state === "suspended") ac.resume();
+    const t = ac.currentTime, vol = Math.min(.09, .025 + force * .012), base = 2300 + Math.random() * 900;
+    const out = ac.createGain(); out.gain.setValueAtTime(vol, t); out.gain.exponentialRampToValueAtTime(.0001, t + .22); out.connect(ac.destination);
+    [1, 2.76, 5.4].forEach((k, i) => {                            // partiels inharmoniques : le son d'une petite boîte en métal
+      const o = ac.createOscillator(), gn = ac.createGain();
+      o.type = "sine"; o.frequency.value = base * k * (i ? 1 : 1);
+      gn.gain.setValueAtTime(i ? .35 / i : 1, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .05 + .14 / (i + 1));
+      o.connect(gn); gn.connect(out); o.start(t); o.stop(t + .25);
+    });
+  }
+  const hitAt = {};
+  function collide(now) {
+    // chaque breloque est un petit disque au bout de son fil ; elles se repoussent et tintent si le choc est assez vif
+    const B = ropes.map((r) => { const e = r.p[N - 1], f = r.p[N - 2], d = Math.hypot(e.x - f.x, e.y - f.y) || 1;
+      return { e, x: e.x + (e.x - f.x) / d * 7, y: e.y + (e.y - f.y) / d * 7, vx: e.x - e.px, vy: e.y - e.py }; });
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, R0 = 11;
+      if (d < R0) {
+        const push = (R0 - d) / 2, nx = dx / d, ny = dy / d;
+        a.e.x -= nx * push; a.e.y -= ny * push; b.e.x += nx * push; b.e.y += ny * push;
+        const rel = Math.abs((b.vx - a.vx) * nx + (b.vy - a.vy) * ny), key = i + "-" + j;
+        if (rel > 1.6 && now - (hitAt[key] || 0) > 90) { hitAt[key] = now; tink(rel); }
+      }
+    }
+  }
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(.033, (now - last) / 1000); last = now;
@@ -60,6 +91,10 @@
           const q = p[i], vx = (q.x - q.px) * .975, vy = (q.y - q.py) * .975;
           q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + 900 * dt * dt;
         }
+      });
+      collide(now);
+      ropes.forEach((r) => {
+        const p = r.p;
         for (let k = 0; k < 6; k++) for (let i = 1; i < N; i++) {
           const a = p[i - 1], b = p[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - r.seg) / d;
           if (i === 1) { b.x -= dx * f; b.y -= dy * f; } else { a.x += dx * f * .5; a.y += dy * f * .5; b.x -= dx * f * .5; b.y -= dy * f * .5; }
