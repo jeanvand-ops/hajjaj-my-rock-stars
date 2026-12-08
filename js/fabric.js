@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v28";
+import { FABRICS, threads, grain } from "./patterns.js?v=v30";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -87,7 +87,7 @@ float relief(vec2 q) {
   float big = snoise(vec3(u * 1.1, s * .11 - uPhase * .5, t * .12));
   float warp = snoise(vec3(u * .7 + 4.0, s * .09 - uPhase * .3, t * .08));
   float f = sin((u * 5.2 + warp * 1.3 + big * .5) * 3.14159 + s * .05);
-  f = sign(f) * pow(abs(f), .9);
+
   float edge = smoothstep(.28, .5, abs(u));
   float flutter = snoise(vec3(u * 3.0, s * .5 - t * .7 - uPhase, t * .5)) * edge;
   return uAmp * (big * 1.15 + f * (.32 + .18 * big) * (1.0 + uBeat * .8) + flutter * .55);
@@ -149,24 +149,6 @@ vec3 clothP(vec2 q) {
   if (uMouse.z > .001) {
     float dm = length(p.xy - uMouse.xy);
     p.z += uMouse.z * exp(-dm * dm / 9.) * (.8 * sin(dm * 1.4 - uTime * 3.2) + .6);
-  }
-  // accueil : le mot HAJJAJ est devant ; derrière chaque lettre, le tissu se creuse comme s'il l'enveloppait
-  if (uHero > .01) {
-    float c = cos(uRot), sn = sin(uRot);
-    vec2 w = vec2(c * p.x - sn * p.y, sn * p.x + c * p.y);
-    vec2 uv = (w - uWordR.xy) / uWordR.zw + .5;
-    if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
-      float m = texture2D(uWordTex, uv).r * uHero;
-      // l'étoffe est tissée dans le mot : elle passe sous une lettre, sur la suivante… elle ne change de côté
-      // que dans les espaces entre les lettres, jamais au travers d'une lettre
-      float sd = clamp((texture2D(uSideTex, uv).r - .5) * 2.8, -1., 1.);
-      // près du mot, l'étoffe se rapproche doucement de son plan : les passages dessus/dessous restent souples, la texture ne s'étire pas
-      float kw = smoothstep(.0, .35, texture2D(uWideTex, uv).r * uHero);
-      p.z = mix(p.z, p.z * .4, kw);
-      float k = smoothstep(.02, .3, m);
-      float zf = max(p.z, .38 + .2 * m), zb = min(p.z, -.38 - .2 * m);
-      p.z = mix(p.z, mix(zb, zf, sd * .5 + .5), k);
-    }
   }
   return p;
 }
@@ -280,6 +262,21 @@ depthMat.onBeforeCompile = (sh) => {
 const cloth = new THREE.Mesh(geo, mat);
 cloth.customDepthMaterial = depthMat; cloth.castShadow = cloth.receiveShadow = true; cloth.frustumCulled = false;
 scene.add(cloth);
+// accueil : le mot est dessiné par-dessus l'étoffe ; puis l'étoffe est redessinée par-dessus le mot, mais seulement
+// dans des zones choisies (la boucle des J, la barre du A) : elle passe dessous, dessus, sans jamais déformer ni traverser
+const UF = { uFrontTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uFR: { value: new THREE.Vector4(0, 0, 1, 1) } };
+const frontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .32, sheenColor: new THREE.Color(0xffe2bd),
+  specularIntensity: .45, normalMap: nrm, normalScale: new THREE.Vector2(.65, .65), side: THREE.DoubleSide, depthFunc: THREE.LessEqualDepth, depthWrite: false });
+frontMat.onBeforeCompile = (sh) => {
+  mat.onBeforeCompile(sh); Object.assign(sh.uniforms, UF);
+  sh.fragmentShader = "uniform sampler2D uFrontTex; uniform vec4 uFR;\n" + sh.fragmentShader.replace("void main() {", `void main() {
+    vec2 fu = (gl_FragCoord.xy - uFR.xy) / uFR.zw;
+    if (fu.x < 0. || fu.x > 1. || fu.y < 0. || fu.y > 1. || texture2D(uFrontTex, fu).r < .5) discard;`);
+};
+frontMat.customProgramCacheKey = () => "front";
+const clothFront = new THREE.Mesh(geo, frontMat);
+clothFront.renderOrder = 11; clothFront.frustumCulled = false; clothFront.receiveShadow = true; clothFront.visible = false;
+scene.add(clothFront);
 
 /* Ombres des œuvres et des cartes (HTML) sur les bandes : des plans invisibles qui ne font que porter l'ombre */
 const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -339,6 +336,15 @@ async function makeWord() {
     const mtr = lg.measureText(ch), top = 80 - mtr.actualBoundingBoxAscent, h = mtr.actualBoundingBoxAscent + mtr.actualBoundingBoxDescent, [a, b] = FRONT[ch];
     lg.fillRect(xs[i] / 8 - 6, top + a * h, mtr.width + 12, (b - a) * h);
   });
+  const fc = document.createElement("canvas"); fc.width = 1024; fc.height = 300;
+  const fg = fc.getContext("2d"); fg.fillStyle = "#000"; fg.fillRect(0, 0, 1024, 300); fg.filter = "blur(1px)";
+  const fl = document.createElement("canvas"); fl.width = 1024; fl.height = 300;
+  const flg = fl.getContext("2d"); flg.textAlign = "left"; flg.textBaseline = "middle"; flg.font = `400 ${fs / 4}px "Anton", Impact, sans-serif`; flg.fillStyle = "#fff";
+  L.forEach((ch, i) => flg.fillText(ch, xs[i] / 4, 160));
+  flg.globalCompositeOperation = "destination-in"; flg.beginPath();
+  L.forEach((ch, i) => { const mtr = flg.measureText(ch), top = 160 - mtr.actualBoundingBoxAscent, h = mtr.actualBoundingBoxAscent + mtr.actualBoundingBoxDescent, [a, b] = FRONT[ch]; flg.rect(xs[i] / 4 - 4, top + a * h, mtr.width + 8, (b - a) * h); });
+  flg.fill(); fg.drawImage(fl, 0, 0);
+  const ft = new THREE.CanvasTexture(fc); ft.minFilter = ft.magFilter = THREE.LinearFilter; ft.generateMipmaps = false; UF.uFrontTex.value = ft;
   const sc = document.createElement("canvas"); sc.width = 512; sc.height = 150;
   const sg = sc.getContext("2d"); sg.fillStyle = "rgb(128,128,128)"; sg.fillRect(0, 0, 512, 150);
   sg.filter = "blur(5px)"; sg.drawImage(lc, 0, 0);
@@ -356,8 +362,8 @@ async function makeWord() {
   U.uWordTex.value = mt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
-  word.receiveShadow = true; word.castShadow = true;
-  // le titre est un vrai objet de la scène : l'étoffe passe dessous, dessus, et y projette son ombre
+  word.receiveShadow = false; word.castShadow = true;
+  word.renderOrder = 10; m.depthTest = false; m.depthWrite = false;
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
   scene.add(word); resize();
 }
@@ -401,6 +407,13 @@ renderer.setAnimationLoop(() => {
     word.position.y = word.userData.y + (1 - h) * word.userData.vh * .55;   // le mot monte et sort du cadre
     U.uWordR.value.set(0, word.position.y - cloth.position.y, word.userData.w, word.userData.w * 1200 / 4096);
     word.material.opacity = Math.min(1, h * 1.6);
+    clothFront.visible = h > .5;
+    if (clothFront.visible) {
+      const ww = word.userData.w, wh = ww * 1200 / 4096, a = new THREE.Vector3(-ww / 2, word.position.y - wh / 2, 0).project(camera), b = new THREE.Vector3(ww / 2, word.position.y + wh / 2, 0).project(camera);
+      const bw = renderer.domElement.width, bh = renderer.domElement.height;
+      const x0 = (a.x * .5 + .5) * bw, y0 = (a.y * .5 + .5) * bh, x1 = (b.x * .5 + .5) * bw, y1 = (b.y * .5 + .5) * bh;
+      UF.uFR.value.set(x0, y0, x1 - x0, y1 - y0);
+    }
   }
   if (!reduce && !mobile) {
     mouse.x += (mouse.tx - mouse.x) * .35; mouse.y += (mouse.ty - mouse.y) * .35; mouse.f *= .965;

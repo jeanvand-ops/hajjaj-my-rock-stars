@@ -45,7 +45,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline
 .btn { display: inline-flex; align-items: center; gap: .6rem; font: inherit; font-size: .92rem; font-weight: 500; letter-spacing: .02em; text-decoration: none; cursor: pointer;
   padding: .95rem 1.6rem; border-radius: 99px; border: 1px solid currentColor; background: transparent; color: inherit; transition: transform .25s, background .3s, color .3s; }
 .btn:hover { transform: translateY(-2px); }
-.btn--ink { background: var(--night); color: var(--cream); border-color: var(--night); }
+.btn--ink { background: #2b1a10; color: var(--cream); border-color: #2b1a10; }
 .btn--ink:hover { background: var(--saffron); border-color: var(--saffron); }
 .btn--light { background: var(--cream); color: var(--ink); border-color: var(--cream); }
 .btn--xl { font-size: 1.15rem; padding: 1.25rem 2.4rem; }
@@ -112,19 +112,27 @@ h2 em, h1 em { font-size: 1.05em; }
 .ana__photo.is-open .hot { opacity: 1; transform: scale(1); }
 .ana__photo { overflow: hidden; box-shadow: 0 50px 100px rgba(40,10,20,calc(.45 * var(--sh, 1))), 0 10px 24px rgba(40,10,20,calc(.3 * var(--sh, 1))) !important; }
 .ana__spot { display: none; }
-/* l'œuvre se tisse : des fils de chaîne verticaux descendent, puis les fils de trame passent un à un */
-.weave { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.weave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; box-shadow: none !important; }
+/* l'œuvre se tisse point par point, dans un canevas posé sur l'image */
+.weave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
 img.is-sliced { opacity: 0; }
-/* Keziah : le reste de l'œuvre passe en noir et blanc, la couleur reste sur le détail commenté */
+/* Keziah : la séance photo. Le reste de l'œuvre est flou, la mise au point se fait dans le viseur */
 .ana__mono { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transition: opacity 1s ease;
-  filter: grayscale(1) brightness(.82) contrast(1.05);
-  -webkit-mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%);
-  mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%); }
+  filter: blur(7px) brightness(.8) saturate(.75); transform: scale(1.02);
+  -webkit-mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 60%, #000 100%);
+  mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 60%, #000 100%); }
 .ana__photo.is-mono .ana__mono { opacity: 1; }
-.ana__ring { position: absolute; left: var(--mx, 50%); top: var(--my, 50%); width: calc(var(--mr, 20%) * 1.25); aspect-ratio: 1 / .74; transform: translate(-50%, -50%); border-radius: 50%;
-  border: 1px solid rgba(255,248,236,.0); pointer-events: none; transition: border-color .8s; }
-.ana__photo.is-mono .ana__ring { border-color: rgba(255,248,236,.55); }
+.ana__ring { position: absolute; left: var(--mx, 50%); top: var(--my, 50%); width: calc(var(--mr, 20%) * 1.05); aspect-ratio: 1 / .9; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity .6s; }
+.ana__photo.is-mono .ana__ring { opacity: 1; }
+.ana__ring i { position: absolute; width: 18%; height: 18%; border: 0 solid rgba(255,248,236,.95); filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.ana__ring i:nth-child(1) { left: 0; top: 0; border-width: 2px 0 0 2px; }
+.ana__ring i:nth-child(2) { right: 0; top: 0; border-width: 2px 2px 0 0; }
+.ana__ring i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
+.ana__ring i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+.ana__ring::before { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 1.5px solid var(--saffron); }
+.ana__ring b { position: absolute; left: 0; top: calc(100% + 8px); white-space: nowrap; font: 500 .62rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--cream);
+  background: rgba(22,13,8,.72); padding: .35em .65em; border-radius: 2px; }
+.ana__ring b::before { content: "● "; color: #e0336f; }
+.ana__photo.is-mono .hot { opacity: 0 !important; pointer-events: none; }
 .work figcaption { position: relative; }
 /* curseur : de petits objets pendus à des fils, comme un porte-clés */
 .charms { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 70; pointer-events: none; }

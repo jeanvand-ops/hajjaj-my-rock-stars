@@ -25,7 +25,7 @@ const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
-  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1.3 }],
+  ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1 }],
   ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: 0 }],
   ["#accroche", .3,  { hero: 0, dark: 0, amp: 1 }],
   ["#accroche", .55, { gx: 6, rot: 0, lift: .6 }],
@@ -128,34 +128,81 @@ const photo = document.querySelector(".ana__photo"), spot = document.querySelect
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
 // chaque repère : un point discret ; actif, l'œuvre zoome lentement sur ce détail
 hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = "<i></i>"; });
-// l'œuvre se tisse : fils de chaîne (verticaux) qui descendent, puis fils de trame (horizontaux) qui passent un à un
-function slices(img, nw = 14, nh = 10) {
-  const box = document.createElement("span"); box.className = "weave"; box.setAttribute("aria-hidden", "true");
-  const mk = (clip) => { const c = document.createElement("img"); c.src = img.currentSrc || img.src; c.alt = ""; c.decoding = "async"; c.style.clipPath = clip; box.append(c); return c; };
-  const warp = [], weft = [];
-  for (let i = 0; i < nw; i++) warp.push(mk(`inset(0 ${(100 - (i + 1) * 100 / nw).toFixed(3)}% 0 ${(i * 100 / nw).toFixed(3)}%)`));
-  for (let j = 0; j < nh; j++) weft.push(mk(`inset(${(j * 100 / nh).toFixed(3)}% 0 ${(100 - (j + 1) * 100 / nh).toFixed(3)}% 0)`));
-  img.after(box); img.classList.add("is-sliced");
-  return { warp, weft };
+// l'œuvre se tisse point par point : les fils de chaîne se tendent, puis la trame avance rang après rang,
+// maille après maille (un point dessus, un point dessous), et l'image apparaît dans la toile
+function slices(img) {
+  const cv = document.createElement("canvas"); cv.className = "weave"; cv.setAttribute("aria-hidden", "true");
+  img.after(cv); img.classList.add("is-sliced");
+  const g = cv.getContext("2d"), st = { p: 0, w: 0, h: 0, cell: 10, warp: null, grain: null };
+  const src = new Image(); src.src = img.currentSrc || img.src;
+  function cover(c, w, h) {                                          // dessine l'image en object-fit: cover
+    const r = Math.max(w / src.naturalWidth, h / src.naturalHeight), dw = src.naturalWidth * r, dh = src.naturalHeight * r;
+    c.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+  function prep() {
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(img.offsetWidth * dpr), h = Math.round(img.offsetHeight * dpr);
+    if (!w || !h || !src.naturalWidth) return;
+    cv.width = st.w = w; cv.height = st.h = h; st.cell = Math.max(8, Math.round(w / 44));
+    // la chaîne : l'image vue seulement à travers des fils verticaux fins
+    const wc = document.createElement("canvas"); wc.width = w; wc.height = h; const wg = wc.getContext("2d"); cover(wg, w, h);
+    wg.globalCompositeOperation = "destination-in"; wg.fillStyle = "#000";
+    for (let x = 0; x < w; x += st.cell) wg.fillRect(x + st.cell * .3, 0, st.cell * .4, h);
+    st.warp = wc;
+    // le grain de toile : un point dessus, un point dessous
+    const gc = document.createElement("canvas"); gc.width = w; gc.height = h; const gg = gc.getContext("2d");
+    for (let y = 0, r = 0; y < h; y += st.cell, r++) for (let x = 0, k = 0; x < w; x += st.cell, k++) {
+      const up = (r + k) % 2 === 0;
+      const gr = gg.createLinearGradient(x, y, up ? x : x + st.cell, up ? y + st.cell : y);
+      gr.addColorStop(0, up ? "rgba(255,240,220,.22)" : "rgba(0,0,0,.18)"); gr.addColorStop(1, up ? "rgba(0,0,0,.18)" : "rgba(255,240,220,.16)");
+      gg.fillStyle = gr; gg.fillRect(x, y, st.cell, st.cell);
+    }
+    st.grain = gc; draw();
+  }
+  function draw() {
+    if (!st.w) return;
+    const { w, h, cell } = st, p = st.p;
+    g.clearRect(0, 0, w, h);
+    if (p <= 0) return;
+    const pw = Math.min(1, p / .22);                                // 1) la chaîne se tend, de haut en bas
+    g.globalAlpha = .55 * Math.min(1, pw * 1.4);
+    g.drawImage(st.warp, 0, 0, w, h * pw, 0, 0, w, h * pw);
+    g.globalAlpha = 1;
+    const rows = Math.ceil(h / cell), cols = Math.ceil(w / cell);
+    const q = Math.max(0, Math.min(1, (p - .18) / .74)) * rows;     // 2) la trame avance, rang par rang
+    const full = Math.floor(q), part = q - full;
+    g.save(); g.beginPath();
+    g.rect(0, 0, w, full * cell);
+    if (full < rows) {                                              // le rang en cours se remplit maille par maille, une maille sur deux d'abord
+      const n = Math.floor(part * cols * 2), ltr = full % 2 === 0;
+      for (let i = 0; i < Math.min(n, cols * 2); i++) {
+        const k = i < cols ? i * 2 : (i - cols) * 2 + 1; if (k >= cols) continue;
+        const x = (ltr ? k : cols - 1 - k) * cell;
+        g.rect(x, full * cell, cell, cell);
+      }
+    }
+    g.clip(); cover(g, w, h); g.restore();
+    const fade = 1 - Math.max(0, Math.min(1, (p - .9) / .1));      // 3) le grain de toile s'efface, l'image reste nette
+    if (fade > 0) { g.save(); g.beginPath(); g.rect(0, 0, w, Math.min(h, (full + 1) * cell)); g.clip(); g.globalAlpha = fade; g.drawImage(st.grain, 0, 0); g.restore(); }
+  }
+  if (src.complete) prep(); else src.onload = prep;
+  addEventListener("resize", prep); ScrollTrigger.addEventListener("refresh", prep);
+  return { st, draw };
 }
-const weaveIn = (t, { warp, weft }, at, d) => {
-  // la chaîne descend, en fils fins et pâles
-  t.fromTo(warp, { yPercent: -100, opacity: 0 }, { yPercent: 0, opacity: .45, duration: d * .45, ease: "power2.out", stagger: { each: d * .02, from: "start" } }, at)
-  // la trame passe d'un côté puis de l'autre, comme la navette
-   .fromTo(weft, { xPercent: (j) => (j % 2 ? 100 : -100), opacity: 0 }, { xPercent: 0, opacity: 1, duration: d * .4, ease: "sine.inOut", stagger: d * .045 }, at + d * .35)
-   .to(warp, { opacity: 1, duration: d * .2 }, at + d * .8);
-};
-// le détail commenté garde sa couleur, le reste de l'œuvre passe en noir et blanc
+const weaveIn = (t, wv, at, d) => t.fromTo(wv.st, { p: 0 }, { p: 1, duration: d, ease: "none", onUpdate: wv.draw }, at);
+// la séance photo : un viseur glisse d'un détail à l'autre ; la mise au point se fait sur lui, le reste de l'œuvre est flou
 const pImg = photo.querySelector("img");
 const mono = document.createElement("img"); mono.className = "ana__mono"; mono.alt = ""; mono.setAttribute("aria-hidden", "true"); mono.src = pImg.currentSrc || pImg.src;
 const ring = document.createElement("span"); ring.className = "ana__ring"; ring.setAttribute("aria-hidden", "true");
+ring.innerHTML = "<i></i><i></i><i></i><i></i><b></b>";
 const MONO = [[76, 40, 34], [41, 19, 26], [47, 62, 34], [6, 52, 22], [50, 50, 120]];
+const MONO_TXT = ["décor · natte tissée rose", "modèle · keziah jones", "stylisme · motifs imprimés", "cadre · boîtes bleues", ""];
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
   items.forEach((li, i) => li.classList.toggle("is-on", i === s));
   hots.forEach((h) => h.classList.toggle("is-on", +h.dataset.step === s));
   photo.classList.toggle("is-mono", s >= 0 && s < 4);
+  if (s >= 0) ring.querySelector("b").textContent = MONO_TXT[s];
   if (s >= 0) { const [x, y, r] = MONO[s]; gsap.to(photo, { "--mx": x + "%", "--my": y + "%", "--mr": r + "%", duration: 1.2, ease: "power3.inOut", overwrite: true }); }
 }
 const t3 = tl("#anatomie", { onUpdate(self) {
@@ -170,7 +217,7 @@ t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .03 }, .2)
   .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
-const pw = slices(pImg); pw.warp[0].parentNode.after(mono); mono.after(ring);
+const pw = slices(pImg); pImg.nextSibling.after(mono); mono.after(ring);
 weaveIn(t3, pw, .2, .09);
 gsap.set(photo, { "--mx": "50%", "--my": "50%", "--mr": "120%" });
 document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
