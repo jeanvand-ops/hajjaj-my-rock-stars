@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v40";
+import { FABRICS, threads, grain } from "./patterns.js?v=v41";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -125,6 +125,8 @@ vec3 band(vec2 q, float k, float sep) {
   float r = uAmp * (.75 * snoise(vec3(uu * .45, s * .13, uTime * .1))
           + .3 * sin(uu * 3. + s * .06 + snoise(vec3(uu * .3, s * .08, uTime * .07)) * 1.8)
           + .22 * snoise(vec3(uu, s * .4 - uTime * .3, k * sep)) * smoothstep(.2, .5, abs(ul)) * sep);
+  // avec le son : les bandes battent aussi, comme au chapitre 4 (gonflement + onde le long de chaque bande)
+  r = r * (1. + uBeat * .9) + uBeat * .45 * sin(uu * 2.2 + s * .18 + kp);
   return vec3(c, z) + wd * (mix(cd, 0., sep) - ul * w) + nd * r;
 }
 // accueil : l'étoffe s'enroule en spirale autour du mot HAJJAJ, comme une mèche autour d'un flacon.
