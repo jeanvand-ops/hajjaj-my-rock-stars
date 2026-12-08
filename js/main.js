@@ -194,73 +194,58 @@ function slices(img) {
 const weaveIn = (t, wv, at, d) => t.fromTo(wv.st, { p: 0 }, { p: 1, duration: d, ease: "none", onUpdate: wv.draw }, at);
 // la séance photo : un viseur glisse d'un détail à l'autre ; la mise au point se fait sur lui, le reste de l'œuvre est flou
 const pImg = photo.querySelector("img");
-// la planche d'anatomie : de chaque détail part un trait fin vers sa légende, posée autour de l'œuvre
-const plate = document.querySelector(".plate"), psvg = plate.querySelector("svg"), NS = "http://www.w3.org/2000/svg";
-const SIDE = ["r", "l", "l", "l", "r"];                           // de quel côté de l'œuvre se pose chaque légende
-const SLOT = { l: [.36, .56, .76], r: [.3, .62] };
-const plateParts = [...items].map((li, i) => {
-  const lab = document.createElement("div"); lab.className = "plate__lab";
-  lab.innerHTML = `<b>${li.querySelector("button").lastChild.textContent}<span>0${i + 1}</span></b><p>${li.querySelector("p").innerHTML}</p>`;
-  plate.append(lab);
-  const path = document.createElementNS(NS, "path"); path.setAttribute("pathLength", "1");
-  const dot = document.createElementNS(NS, "circle"); dot.setAttribute("r", "3"); dot.style.opacity = 0;
-  psvg.append(path, dot);
-  return { lab, path, dot };
+// Le portrait en 4 cartes : décor, modèle, stylisme, cadre arrivent un par un, en gros plan, comme des cartes qu'on retourne ;
+// puis les 4 cartes reviennent se poser exactement à leur place dans l'œuvre, qui se recompose (la séance).
+const KC = [   // détail : [gauche, haut, largeur, hauteur] en fraction de la photo (même proportion que la carte)
+  { i: 0, r: [.62, .5, .25, .227] },
+  { i: 1, r: [.22, .1, .40, .363] },
+  { i: 2, r: [.22, .5, .44, .4] },
+  { i: 3, r: [0, 0, .33, .3] }
+];
+const pin3 = document.querySelector("#anatomie .pin");
+const kcards = KC.map(({ i, r }, n) => {
+  const li = items[i], el = document.createElement("div"); el.className = "kc";
+  el.innerHTML = `<div class="kc__pic" style="background-size:${100 / r[2]}% ${100 / r[3]}%;background-position:${r[0] / (1 - r[2]) * 100}% ${r[1] / (1 - r[3]) * 100}%"></div>
+    <div class="kc__cap"><b>${li.querySelector("button").lastChild.textContent}<span>0${n + 1}</span></b><p>${li.querySelector("p").innerHTML}</p></div>`;
+  pin3.append(el); return { el, pic: el.querySelector(".kc__pic"), cap: el.querySelector(".kc__cap"), r };
 });
-function layoutPlate() {
-  const P = plate.getBoundingClientRect(), R = photo.getBoundingClientRect();
-  if (!P.width || !R.width) return;
-  const gap = 56;
-  const pos = (i) => [R.left - P.left + parseFloat(hots[i].style.getPropertyValue("--x")) / 100 * R.width, R.top - P.top + parseFloat(hots[i].style.getPropertyValue("--y")) / 100 * R.height];
-  // de chaque côté, les légendes sont rangées dans l'ordre vertical des détails : les traits ne se croisent jamais
-  const order = {}; ["l", "r"].forEach((sd) => { plateParts.map((_, i) => i).filter((i) => SIDE[i] === sd).sort((a, b) => pos(a)[1] - pos(b)[1]).forEach((i, k) => { order[i] = k; }); });
-  plateParts.forEach(({ lab, path, dot }, i) => {
-    const [x, y] = pos(i);
-    const side = SIDE[i], k = order[i];
-    const w = Math.min(280, side === "l" ? R.left - P.left - gap - 24 : P.right - R.right - gap - 24);
-    lab.style.setProperty("--w", w + "px");
-    const ly = SLOT[side][k] * P.height, lx = side === "l" ? R.left - P.left - gap - w : R.right - P.left + gap;
-    lab.style.left = lx + "px"; lab.style.top = ly + "px";
-    const ex = side === "l" ? R.left - P.left - 22 : R.right - P.left + 22, ax = side === "l" ? lx + w : lx, ay = ly + 18;
-    path.setAttribute("d", `M${x},${y} L${ex},${y} L${ax},${ay}`);
-    dot.setAttribute("cx", x); dot.setAttribute("cy", y);
-  });
-}
-addEventListener("resize", layoutPlate); ScrollTrigger.addEventListener("refresh", layoutPlate);
-let step = -2;
-function setStep(s) {
-  if (s === step) return; step = s;
-  items.forEach((li, i) => li.classList.toggle("is-on", i === s));
-  hots.forEach((h) => h.classList.toggle("is-on", +h.dataset.step === s));
-  plateParts.forEach(({ lab }, i) => lab.classList.toggle("is-past", i < s));
-}
-const t3 = tl("#anatomie", { onUpdate(self) {
-  const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
-  setStep(s); photo.classList.toggle("is-open", p > .3);
-} });
-show(t3, ".ana__head", .12);
-t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .03 }, .2)
-  .fromTo(".ana__photo", { "--sh": 0 }, { "--sh": 1, duration: .05 }, .25)
-  .fromTo(".ana__steps", { opacity: 0, x: 90, rotationY: -38, transformPerspective: 1000, transformOrigin: "100% 50%", clipPath: "inset(0% 0% 0% 100%)" },
-    { opacity: 1, x: 0, rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .07, ease: "power3.out" }, .28)
-  .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
-  .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
-  .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
-const pw = slices(pImg);
-weaveIn(t3, pw, .2, .09);
-// chaque étape : le trait se dessine depuis le détail, puis sa légende se pose
-layoutPlate();
-plateParts.forEach(({ lab, path, dot }, i) => {
-  const at = STEPS[i] - .03, dir = SIDE[i] === "l" ? -1 : 1;
-  t3.fromTo(dot, { opacity: 0 }, { opacity: 1, duration: .01 }, at)
-    .fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .045, ease: "power2.inOut" }, at)
-    .fromTo(lab, { opacity: 0, x: 18 * dir }, { opacity: 1, x: 0, duration: .03, ease: "power2.out" }, at + .035);
+const seance = document.createElement("div"); seance.className = "kc__cap kc__final";
+seance.innerHTML = `<b>${items[4].querySelector("button").lastChild.textContent}</b><p>${items[4].querySelector("p").innerHTML}</p>`;
+pin3.append(seance);
+// où chaque carte doit se poser pour retrouver sa place dans l'œuvre entière
+const landing = (k, prop) => () => {
+  const P = photo.getBoundingClientRect(), C = kcards[k].pic, cw = C.offsetWidth, ch = C.offsetHeight;
+  const B = pin3.getBoundingClientRect(), r = kcards[k].r;
+  const cx = C.offsetLeft + kcards[k].el.offsetLeft + cw / 2, cy = C.offsetTop + kcards[k].el.offsetTop + ch / 2;
+  const tx = P.left - B.left + (r[0] + r[2] / 2) * P.width, ty = P.top - B.top + (r[1] + r[3] / 2) * P.height;
+  return prop === "x" ? tx - cx : prop === "y" ? ty - cy : (r[3] * P.height) / ch;
+};
+const CW = [.16, .32, .48, .64];   // début de chaque carte dans la scène
+const t3 = tl("#anatomie");
+show(t3, ".ana__head", .1);
+kcards.forEach(({ el, pic, cap }, k) => {
+  const a = CW[k], other = (k % 2 ? 1 : -1);
+  t3.set(el, { opacity: 1 }, a - .001)
+    .fromTo(pic, { yPercent: 120, xPercent: -20 * other, rotation: -24 * other, rotationX: 50, transformPerspective: 1400, transformOrigin: "50% 100%" },
+      { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out" }, a)
+    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
+      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .04, ease: "power3.out" }, a + .02)
+    .fromTo(cap.children, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006 }, a + .035)
+    // la carte se range : elle s'envole en petit vers le haut, en attendant la recomposition
+    .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .025, ease: "power2.in" }, a + .13)
+    .to(pic, { yPercent: -130, xPercent: 14 * other, rotation: 18 * other, rotationX: -40, transformOrigin: "50% 0%", duration: .03, ease: "power2.in" }, a + .13);
 });
-t3.to(".plate", { opacity: 0, duration: .05 }, .95);
-document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
-  const st = t3.scrollTrigger, s = +b.dataset.step;
-  goto(st.start + (st.end - st.start) * (STEPS[s] + .04), 1.6);
-}));
+// recomposition : les 4 détails redescendent ensemble et se posent pile à leur place
+kcards.forEach(({ el, pic }, k) => {
+  t3.set(pic, { transformOrigin: "50% 50%", immediateRender: false }, .8)
+    .fromTo(el, { x: 0, y: 0 }, { x: landing(k, "x"), y: landing(k, "y"), duration: .001, immediateRender: false }, .8)
+    .fromTo(pic, { scale: landing(k, "s"), yPercent: -160, xPercent: 0, rotation: (k % 2 ? 12 : -12), rotationX: -30 },
+      { scale: landing(k, "s"), yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out", immediateRender: false }, .8 + k * .012);
+});
+t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .02 }, .875)
+  .to(kcards.map((c) => c.el), { opacity: 0, duration: .015 }, .89)
+  .fromTo(seance, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: .03, ease: "power3.out" }, .88)
+  .to(".ana__photo, .ana__head, .kc__final", { opacity: 0, y: -40, duration: .04 }, .96);
 
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie");
