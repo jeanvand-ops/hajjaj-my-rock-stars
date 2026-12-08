@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v41";
+import { FABRICS, threads, grain } from "./patterns.js?v=v42";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -69,7 +69,7 @@ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
 return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
-uniform float uCoil, uWF, uLF, uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
+uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
 uniform sampler2D uWordTex, uSideTex, uWideTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
 uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
@@ -106,18 +106,25 @@ vec3 ribbon(vec2 q) {
   return c + wd * (u * uWid * (1. + W * .9) * taper) + nd * relief(q) * (1. - W * .4) + uPos * (1. - W);
 }
 // les bandes : couchées en diagonale (haut gauche → bas droite). sep = 0 : une seule étoffe continue ; sep = 1 : trois bandes libres
+// écart entre les bandes : jamais moins que leurs demi-largeurs + une marge, quel que soit l'écran → elles ne se touchent jamais
+float zoff(float k) {
+  float w0 = uHW.x * uView.x, w1 = uHW.y * uView.x, w2 = uHW.z * uView.x, g = .7;
+  float o0 = uHZ.x * uView.y, o1 = min(uHZ.y * uView.y, o0 - (w0 + w1) * .5 - g), o2 = min(uHZ.z * uView.y, o1 - (w1 + w2) * .5 - g);
+  return k < .5 ? o0 : (k < 1.5 ? o1 : o2);
+}
 vec3 band(vec2 q, float k, float sep) {
   q.x = -q.x; k = 2. - k;   // miroir : la largeur des bandes va dans le même sens que celle de l'étoffe, elle ne se retourne jamais
   float ul = (q.x - (k - 1.) / 3.) * 3., v = q.y;
   float s = v * uLen - uFlow;
-  float ang = mix((uHX.x + uHX.y + uHX.z) / 3., sel(uHX, k), sep);
+  float ang = mix((uHX.x + uHX.y + uHX.z) / 3., sel(uHX, k), sep * .35);   // presque parallèles : l'écart reste constant
   vec2 d = vec2(cos(ang), sin(ang)), n = vec2(-d.y, d.x);
   float w = sel(uHW, k) * uView.x;
   // position de chaque lé dans l'étoffe entière (bord à bord, le premier en haut)
   float cd = k < .5 ? .5 * (uHW.x + uHW.y) * uView.x : (k < 1.5 ? 0. : -.5 * (uHW.y + uHW.z) * uView.x);
   float kp = k * sep;                                          // ce qui est propre à chaque bande n'apparaît qu'en se séparant
-  vec2 c = d * ((.5 - v) * uLen) + n * (sel(uHZ, k) * uView.y * sep
-         + .7 * sin(s * .14 + uPhase * .8 + kp * 2.) + .25 * sin(s * .37 - uTime * .25 + kp));
+  // l'ondulation dans le plan est commune aux trois bandes : elles ondulent ensemble, sans se rapprocher
+  vec2 c = d * ((.5 - v) * uLen) + n * (zoff(k) * sep
+         + .7 * sin(s * .14 + uPhase * .8) + .25 * sin(s * .37 - uTime * .25));
   float z = mix(-2.4, -1.4 - k * 1.1, sep) + .9 * sin(s * .19 + kp + uPhase);
   float th = .7 * sin(s * .12 + uPhase + kp * 1.7) + .28 * sin(s * .29 - uTime * .2);
   vec3 wd = vec3(n * cos(th), sin(th)), nd = vec3(-n * sin(th), cos(th));
@@ -127,27 +134,12 @@ vec3 band(vec2 q, float k, float sep) {
           + .22 * snoise(vec3(uu, s * .4 - uTime * .3, k * sep)) * smoothstep(.2, .5, abs(ul)) * sep);
   // avec le son : les bandes battent aussi, comme au chapitre 4 (gonflement + onde le long de chaque bande)
   r = r * (1. + uBeat * .9) + uBeat * .45 * sin(uu * 2.2 + s * .18 + kp);
-  return vec3(c, z) + wd * (mix(cd, 0., sep) - ul * w) + nd * r;
-}
-// accueil : l'étoffe s'enroule en spirale autour du mot HAJJAJ, comme une mèche autour d'un flacon.
-// le ruban est posé à plat sur un cylindre invisible (axe = le mot) : aucune déformation du motif ;
-// le rayon dépasse la hauteur des lettres, donc l'étoffe passe devant puis derrière sans jamais les traverser
-vec3 coilP(vec2 q) {
-  float th = uWordR.w, R = .5 * th, yc = uWordR.y + .1 * th;
-  float L = (q.y - .5) * uLen * uLF, wv = q.x * uWid * uWF, al = 1.08;
-  float a = L * cos(al) - wv * sin(al);
-  float c = L * sin(al) + wv * cos(al) + uTime * .35 + uPhase * 3.;          // la spirale tourne lentement autour du mot
-  float esc = smoothstep(uWordR.z * .3, uWordR.z * .5, abs(a));             // aux deux bouts, les mèches s'échappent
-  float r = R * (1. + esc * .3) + .16 * uAmp * snoise(vec3(q.x * 1.6, L * .16, uTime * .15)) * (1. + uBeat * .8)
-          + .3 * esc * snoise(vec3(q.x * 2.4, L * .3 - uTime * .4, 3.));
-  float ang = c / R;
-  vec3 h = vec3(a + esc * sign(a) * .6, yc + r * cos(ang), R * sin(ang) * (1. - esc) - esc * 2.6);   // les bouts partent derrière le mot
-  float cr = cos(-uRot), sr = sin(-uRot);
-  return vec3(cr * h.x - sr * h.y, sr * h.x + cr * h.y, h.z);
+  // une fois séparées, le relief ne pousse que vers la caméra : il ne déborde jamais sur la bande voisine
+  vec3 nr = normalize(mix(nd, vec3(0., 0., 1.), sep));
+  return vec3(c, z) + wd * (mix(cd, 0., sep) - ul * w) + nr * r;
 }
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
-  if (uCoil > 0.) p = mix(p, coilP(q), uCoil);
   float T = layAt(q.y);
   if (T > 0.) {
     // on interpole séparément la ligne centrale et la largeur : l'étoffe garde toute sa largeur en se couchant
@@ -180,7 +172,7 @@ const NORMAL_CODE = `
 `;
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
-  uCoil: { value: 0 }, uWF: { value: 1 }, uLF: { value: 1 }, uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
+  uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
   uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
   uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
@@ -217,16 +209,16 @@ mat.onBeforeCompile = (sh) => {
   sh.vertexShader = CLOTH + "varying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\n" + sh.vertexShader
     .replace("#include <beginnormal_vertex>", NORMAL_CODE + `
       float T = layAt(q.y) * sepAt(q.y);
-      vPat = vec2(q.x * uWid * uWF, (q.y - .5) * uLen * uLF + .5 * uLen - uFlow) / uCell;
+      vPat = vec2(q.x * uWid, q.y * uLen - uFlow) / uCell;
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
       vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uWF, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
-      float dg = (.5 - abs(vU)) * uWid * uWF, dl = (.5 - abs(vUL)) * vWL;
+      float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
       float dEdge = vT > .02 ? min(dg, dl) : dg;
       float FW = .3, e01 = dEdge / FW, fray = 0.;
       if (e01 < 1.) {
@@ -386,13 +378,6 @@ async function makeWord() {
   word.receiveShadow = false; word.castShadow = true;
   word.renderOrder = 10; m.depthTest = false; m.depthWrite = false;
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
-  // un peu d'épaisseur (environ 20 px) : des tranches empilées derrière la face, plus sombres, pour que l'étoffe s'enroule autour d'un vrai volume
-  word.userData.layers = [];
-  for (let i = 1; i <= 12; i++) {
-    const lm = m.clone(); lm.color = new THREE.Color(0xf1e2cc).multiplyScalar(.42 - i * .012); lm.emissive = new THREE.Color(0x120a05);
-    const l = new THREE.Mesh(word.geometry, lm); l.position.z = -i * .028; l.renderOrder = 9; l.castShadow = false;
-    word.add(l); word.userData.layers.push(l);
-  }
   scene.add(word); resize();
 }
 makeWord();
@@ -403,7 +388,7 @@ function resize() {
   const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
   U.uView.value.set(vw, vh); U.uLen.value = Math.max(26, Math.hypot(vw, vh) * 1.25);   // même longueur pour l'étoffe et les bandes : le motif ne s'étire pas
   U.uWid.value = Math.min(9, vw * (mobile ? .62 : .36));
-  if (word) { word.scale.setScalar(vw * (mobile ? 1.02 : .94)); word.userData.y = mobile ? vh * .06 : vh * .02; word.userData.vh = vh; word.userData.w = word.scale.x; (word.userData.layers || []).forEach((l, i) => { l.position.z = -(i + 1) * (.34 / 12) / word.scale.x; }); }
+  if (word) { word.scale.setScalar(vw * (mobile ? 1.02 : .94)); word.userData.y = mobile ? vh * .06 : vh * .02; word.userData.vh = vh; word.userData.w = word.scale.x; }
 }
 addEventListener("resize", resize); resize();
 renderer.compile(scene, camera);
@@ -453,12 +438,7 @@ renderer.setAnimationLoop(() => {
     word.position.y = word.userData.y + (1 - h) * word.userData.vh * .55;   // le mot monte et sort du cadre
     U.uWordR.value.set(0, word.position.y - cloth.position.y, word.userData.w, word.userData.w * 1200 / 4096);
     word.material.opacity = Math.min(1, h * 1.6);
-    // enroulement : il suit l'accueil et se déroule pendant que le mot monte
-    const cl = Math.max(0, Math.min(1, (h - .35) / .6)), co = cl * cl * (3 - 2 * cl);
-    U.uCoil.value = co; U.uWF.value = 1 - .72 * co; U.uLF.value = 1 + .75 * co;
-    word.userData.layers.forEach((l) => { l.material.depthTest = co > .01; l.material.opacity = word.material.opacity; });
-    word.material.depthTest = co > .01; word.receiveShadow = co > .01;   // le vrai relief décide : devant, derrière
-    clothFront.visible = false;
+    clothFront.visible = h > .5;
     if (clothFront.visible) {
       const ww = word.userData.w, wh = ww * 1200 / 4096, a = new THREE.Vector3(-ww / 2, word.position.y - wh / 2, 0).project(camera), b = new THREE.Vector3(ww / 2, word.position.y + wh / 2, 0).project(camera);
       const bw = renderer.domElement.width, bh = renderer.domElement.height;

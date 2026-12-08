@@ -10,7 +10,7 @@ function weave(g, a = .05) {
   for (let y = 0; y < S; y += 3) { g.fillStyle = `rgba(255,255,255,${a * (y % 6 ? .6 : 1)})`; g.fillRect(0, y, S, 1); }
   for (let x = 0; x < S; x += 4) { g.fillStyle = `rgba(0,0,0,${a * .5})`; g.fillRect(x, 0, 1, S); }
   const img = g.getImageData(0, 0, S, S), d = img.data;
-  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 7; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   g.putImageData(img, 0, 0);
   g.restore();
 }
