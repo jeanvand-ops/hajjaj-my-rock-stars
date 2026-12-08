@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v54";
+import { FABRICS, threads, grain } from "./patterns.js?v=v56";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -449,6 +449,67 @@ function hdrProbe() {
   }
   window.__hdrGL = hit;
 }
+/* Partie 1 : de petits morceaux d'étoffe tombent doucement du haut vers le bas pendant le scroll, derrière la grande étoffe.
+   Chacun a son couloir et sa profondeur : ils ne se touchent jamais, ni entre eux ni avec la grande étoffe. */
+const BITS = [];
+{
+  const KINDS = ["bleu", "vert", "majorelle", "rose", "keziah", "alicia", "billie", "amadou"];
+  const N = mobile ? 5 : 8;
+  for (let i = 0; i < N; i++) {
+    const w = 1.5 + (i * 37 % 5) * .12, h = w * 1.45;
+    const g = new THREE.PlaneGeometry(w, h, 16, 24);
+    const u = { uT: { value: 0 }, uPh: { value: i * 1.7 }, uFade: { value: 0 }, uSz: { value: new THREE.Vector2(w, h) }, uOff: { value: new THREE.Vector2(i * .37, i * .61) }, uTex: { value: TEX[KINDS[i % KINDS.length]] } };
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .62, sheen: .7, sheenRoughness: .42, sheenColor: new THREE.Color(0xffe2bd), specularIntensity: .45,
+      normalMap: nrm, normalScale: new THREE.Vector2(.45, .45), side: THREE.DoubleSide, transparent: true });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = "uniform float uT, uPh; uniform vec2 uSz; varying vec2 vQ;\n" + sh.vertexShader
+        .replace("#include <beginnormal_vertex>", `
+          vec2 q = position.xy;
+          float a1 = .32, k1 = 2.2, a2 = .14, k2 = 3.1;
+          float dz = a1 * sin(q.y * k1 + uT * 1.1 + uPh) + a2 * sin(q.x * k2 - uT * .8 + uPh * 2.);
+          float dx = a2 * k2 * cos(q.x * k2 - uT * .8 + uPh * 2.), dy = a1 * k1 * cos(q.y * k1 + uT * 1.1 + uPh);
+          vec3 objectNormal = normalize(vec3(-dx, -dy, 1.));`)
+        .replace("#include <begin_vertex>", "vec3 transformed = vec3(q, dz); vQ = q / uSz + .5;");
+      sh.fragmentShader = "uniform sampler2D uTex; uniform vec2 uSz, uOff; uniform float uFade, uT; varying vec2 vQ;\n" + sh.fragmentShader
+        .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+          // bords effilochés, comme la grande étoffe
+          vec2 dd = min(vQ, 1. - vQ) * uSz; float de = min(dd.x, dd.y), e01 = de / .16;
+          if (e01 < 1.) {
+            float along = dd.x < dd.y ? vQ.y * uSz.y : vQ.x * uSz.x;
+            float tt = along * 17., id = floor(tt), hh = fract(sin(id * 12.9898 + uOff.x * 50.) * 43758.5);
+            bool th = fract(tt) < .36 && (1. - e01) < .15 + hh * hh * .7;
+            if (e01 < .55 + .1 * sin(along * 3.1) && !th) discard;
+          }`)
+        .replace("#include <map_fragment>", `
+          vec3 fab = pow(texture2D(uTex, vQ * uSz / 4. + uOff).rgb, vec3(2.2));
+          diffuseColor.rgb *= fab;
+          diffuseColor.a *= uFade;`);
+    };
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.visible = false;
+    mesh.userData = { u, lane: i, z: -6.2 - (i % 3) * 1.1, speed: .9 + (i * 53 % 7) * .08, seed: (i * .618) % 1, rx: .3 + (i % 4) * .1, h };
+    scene.add(mesh); BITS.push(mesh);
+  }
+}
+const accroche = document.getElementById("accroche");
+function updateBits(t) {
+  const r = accroche.getBoundingClientRect();
+  // présents pendant toute la partie 1, ils s'effacent dès qu'on la quitte
+  const on = Math.max(0, Math.min(1, (r.bottom - innerHeight * .3) / (innerHeight * .5))) * Math.max(0, Math.min(1, (innerHeight - r.top) / innerHeight));
+  const N = BITS.length;
+  BITS.forEach((b) => {
+    const d = b.userData;
+    b.visible = on > .01; if (!b.visible) return;
+    const dist = camera.position.z - d.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(17.5)), vw = vh * camera.aspect;
+    const span = vh + d.h * 2.4;
+    // chacun descend dans son couloir ; la descente suit le scroll (et un très léger souffle)
+    const y = vh / 2 + d.h - ((-r.top / innerHeight * 4.2 * d.speed + t * .05 + d.seed * span) % span + span) % span;
+    const x = (-vw / 2) + (d.lane + .5) * vw / N + .35 * Math.sin(t * .3 + d.lane);
+    b.position.set(x, y, d.z);
+    b.rotation.set(.25 * Math.sin(t * .4 + d.lane), d.rx * Math.sin(t * .25 + d.lane * 2.), .5 * Math.sin(t * .2 + d.lane) + (-r.top / innerHeight) * .25);
+    d.u.uT.value = t; d.u.uFade.value = on;
+  });
+}
 const clock = new THREE.Clock();
 let t = 0;
 renderer.setAnimationLoop(() => {
@@ -488,7 +549,7 @@ renderer.setAnimationLoop(() => {
     mouse.x += (mouse.tx - mouse.x) * .35; mouse.y += (mouse.ty - mouse.y) * .35; mouse.f *= .965;
     U.uMouse.value.set(mouse.x, mouse.y - cloth.position.y, mouse.f * .9);
   }
-  syncProxies();
+  syncProxies(); updateBits(t);
   renderer.render(scene, camera);
   if ((++hdrF & 7) === 0) hdrProbe();
 });

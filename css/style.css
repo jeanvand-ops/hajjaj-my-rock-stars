@@ -334,3 +334,11 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
   .ed__cr { gap: .45rem; padding-top: 1rem; }
   .ed__cr dd { font-size: .85rem; }
 }
+/* Accueil (16h59) : logo et « Exposition » plus grands, « My Rock Stars » un peu plus gros, « Faites défiler » plus visible */
+.hero__logo { height: clamp(46px, 5.4vw, 68px); }
+.hero__tr { font-size: clamp(.82rem, 1.1vw, 1.05rem); line-height: 1.7; letter-spacing: .22em; color: rgba(243,233,219,.92); }
+.hero__sub { font-size: clamp(2.5rem, 6.2vw, 6.5rem); }
+.hero__when { top: calc(64% + clamp(3rem, 7vw, 7.2rem)); }
+.hero__scroll { font-size: clamp(.78rem, 1vw, .95rem); color: var(--cream); opacity: 1; text-shadow: 0 2px 14px rgba(20,8,4,.8); }
+/* Keziah : l'éditorial entièrement en sans serif */
+.ed__q { font-family: var(--sans); font-style: normal; font-weight: 400; letter-spacing: -.03em; font-size: clamp(1.7rem, 2.7vw, 2.8rem); line-height: 1.08; }
