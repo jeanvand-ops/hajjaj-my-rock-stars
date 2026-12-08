@@ -293,9 +293,4 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 .work em { font-family: var(--sans); font-style: normal; font-size: .78rem; font-weight: 500; letter-spacing: .14em; color: var(--muted); margin: .35rem 0 .9rem; }
 /* Galerie : aplats de couleur du dossier de presse (derrière le tissu), séparés par de fines marges claires */
 .blocks { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.blocks i { position: absolute; left: 60%; top: 0; width: 20vw; height: 20vw; background: #38a334; opacity: 0;
-  transition: transform 1.4s cubic-bezier(.2,.8,.2,1), opacity .9s ease, background-color 1.1s ease, left .9s ease, top .9s ease, width .9s ease, height .9s ease; }
-.blk--tr { transform: translate(40%, -40%); }
-.blk--bl { transform: translate(-40%, 40%); transition-delay: .12s; }
-.blocks.is-on i { transform: none; opacity: 1; }
-@media (max-width: 860px) { .blocks i { opacity: 0 !important; } .blocks.is-on i { opacity: .9 !important; } }
+.blocks i { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }

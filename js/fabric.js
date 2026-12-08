@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v49";
+import { FABRICS, threads, grain } from "./patterns.js?v=v50";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -159,7 +159,7 @@ float nestH(vec3 p) {
 }
 vec3 clothP(vec2 q) {
   vec3 p = ribbon(q);
-  if (uHero > .01) {
+  if (false) {
     // le creux est poussé le long du rayon de la caméra : chaque point du tissu reste exactement au même endroit à l'écran.
     // le motif ne bouge donc jamais (aucune strie, aucun étirement) ; seuls la lumière et les ombres dessinent le relief
     float dz = uHero * nestH(p), k = (uCam.y - p.z - dz) / (uCam.y - p.z);
@@ -246,7 +246,7 @@ mat.onBeforeCompile = (sh) => {
       vMix = smoothstep(uSweep + .55, uSweep - .55, q.y * 2. - 1.);   // fondu large : la couleur change lentement
       float h0 = relief(q), hl = relief(q - vec2(.012, 0.)), hr = relief(q + vec2(.012, 0.));
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
-      vNest = uHero > .01 ? uHero * wordMask(uNearTex, ribbon(q)) : 0.; vHalo = uHero > .01 ? uHero * wordMask(uWordTex, ribbon(q)) : 0.; vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
+      vNest = 0.; vHalo = 0.; vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
   sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
@@ -413,7 +413,7 @@ async function makeWord() {
   const nt = new THREE.CanvasTexture(nc); nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = false; U.uNearTex.value = nt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });
   word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1200 / 4096), m);
-  word.receiveShadow = false; word.castShadow = true;
+  word.receiveShadow = false; word.castShadow = false;   // aucune ombre du titre sur l'étoffe
   word.renderOrder = 10; m.depthTest = false; m.depthWrite = false;
   word.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
   scene.add(word); resize();
@@ -458,7 +458,7 @@ renderer.setAnimationLoop(() => {
   // au scroll, toute l'étoffe bouge : ses plis se transforment, elle tourne et glisse ; le motif ne défile que lentement
   U.uPhase.value = t * .12 + G.scroll * .0011;
   U.uFlow.value = G.scroll * (mobile ? .002 : .003);
-  cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear)) * (1 - Math.max(0, Math.min(1, G.hero)));   // pas de rotation tant que le mot est là : le creux est toujours vu de face
+  cloth.rotation.y = .32 * Math.sin(G.scroll * .00045) * (1 - Math.min(1, G.tear));
   cloth.position.y = .9 * Math.sin(G.scroll * .0003 + 1.) * (1 - Math.min(1, G.tear));
   U.uAmp.value = G.amp; U.uBeat.value = (G.pulse ?? G.beat) * (G.beatPulse || 0);
   cloth.rotation.z = -.62 * Math.max(0, Math.min(1, G.rot)) * (mobile ? .5 : 1);   // en diagonale à travers le mot

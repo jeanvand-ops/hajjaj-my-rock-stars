@@ -270,15 +270,15 @@ gsap.utils.toArray(".work").forEach((w, i) => {
   const bits = [...cap.children];
   // l'œuvre est posée comme un tirage qu'on dépose, la carte arrive comme une carte qu'on distribue
   const pic = document.createElement("span"); pic.className = "pic"; img.before(pic); pic.append(img);
-  const sl = slices(img);
-  t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .02 }, c - .085)
-    .fromTo(pic, { scale: 1.05 }, { scale: 1, duration: .06, ease: "power2.out" }, c - .085)
+  // l'œuvre arrive comme une carte qu'on retourne (d'après l'animation de Jean) : elle monte du bas en pivotant, puis se pose bien à plat
+  t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .012 }, c - .085)
+    .fromTo(pic, { yPercent: 115, xPercent: -18, rotation: -26, rotationX: 48, transformPerspective: 1400, transformOrigin: "50% 100%" },
+      { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out" }, c - .085)
     .fromTo(pic, { "--sh": 0 }, { "--sh": 1, duration: .03 }, c - .06)
     .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
       { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
     .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
-  weaveIn(t3b, sl, c - .09, .06);
-  t3b.to(pic, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
+  t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .035, ease: "power2.in" }, c + .05)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
@@ -376,28 +376,33 @@ function syncMusic() {
   requestAnimationFrame(loop);
 }
 
-/* Galerie : en fond, derrière le tissu, deux grands carrés de couleur comme sur le dossier de presse de la Philharmonie :
-   l'un en haut à droite, l'autre en bas à gauche, qui débordent de l'œuvre. Une couleur par œuvre. */
+/* Galerie : les carrés de couleur du dossier de presse sortent de derrière l'œuvre, par deux coins opposés,
+   puis rentrent et laissent la place à une autre paire (autres coins, autre couleur) : comme dans l'animation de Jean.
+   Ils restent derrière le tissu (calque fixe sous l'étoffe). */
 {
-  const box = document.querySelector(".blocks"), [tr, bl] = box.children;
+  const box = document.querySelector(".blocks"), sq = [...box.children];
   const COLS = ["#38a334", "#003baf", "#ff6902", "#009dc1", "#ffd60d"];
-  const imgs = [...document.querySelectorAll(".work img")];
-  let cur = -1;
-  const place = (k) => {
-    const im = imgs[k]; if (!im) return;
-    const r = im.getBoundingClientRect(); if (r.width < 20) return;
-    const S = r.width * (innerWidth < 861 ? .38 : .64);
-    Object.assign(tr.style, { left: r.right - r.width * .24 + "px", top: r.top - S * .62 + "px", width: S + "px", height: S + "px" });
-    Object.assign(bl.style, { left: r.left - S * .62 + "px", top: r.bottom - r.height * .16 + "px", width: S + "px", height: S * 1.1 + "px" });
-  };
-  const paint = (k) => { if (k === cur) return; cur = k; tr.style.backgroundColor = bl.style.backgroundColor = COLS[k]; };
-  paint(0);
-  ScrollTrigger.create({ trigger: "#galerie", start: "top top", end: "bottom bottom",
-    onUpdate(self) {
-      const p = self.progress;
-      box.classList.toggle("is-on", p > .015 && p < .975);
-      let k = 0; W.forEach((c, i) => { if (p > c - .1) k = i; }); paint(k);
-      if (Math.abs(p - W[k]) < .03) place(k);                  // l'œuvre est posée : on cale les carrés sur elle
-    },
-    onLeave() { box.classList.remove("is-on"); }, onLeaveBack() { box.classList.remove("is-on"); } });
+  const pics = () => [...document.querySelectorAll(".work .pic")];
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  // pour chaque carré : coin (sx, sy = -1 haut/gauche, +1 bas/droite), paire 0 ou 1
+  const DEF = [{ sx: 1, sy: -1, pr: 0 }, { sx: -1, sy: 1, pr: 0 }, { sx: -1, sy: -1, pr: 1 }, { sx: 1, sy: 1, pr: 1 }];
+  gsap.ticker.add(() => {
+    const p = t3b.progress(), list = pics();
+    let k = -1; W.forEach((c, i) => { if (p > c - .085 && p < c + .085) k = i; });
+    if (k < 0 || !list[k]) { sq.forEach((e) => { e.style.opacity = 0; }); return; }
+    const u = (p - (W[k] - .085)) / .17, r = list[k].getBoundingClientRect();
+    const S = r.width * (innerWidth < 861 ? .42 : .6), t = performance.now() / 1000;
+    // paire 1 : sort à 28-38 %, rentre à 50-56 % ; paire 2 : sort à 56-64 %, rentre à 74-80 %
+    const prog = [ease((u - .28) / .1) * (1 - ease((u - .5) / .06)), ease((u - .56) / .08) * (1 - ease((u - .74) / .06))];
+    DEF.forEach((d, i) => {
+      const e = sq[i], v = prog[d.pr];
+      if (v <= .001) { e.style.opacity = 0; return; }
+      const s = S * (1 + .035 * Math.sin(t * 2.2 + i));            // une légère respiration pendant la pose
+      const cx = d.sx > 0 ? r.right : r.left, cy = d.sy > 0 ? r.bottom : r.top;
+      const hx = cx - (d.sx > 0 ? s : 0), hy = cy - (d.sy > 0 ? s : 0);          // caché sous le coin de l'œuvre
+      const ox = d.sx * s * .62, oy = d.sy * s * .55;                             // sorti : il déborde du coin
+      Object.assign(e.style, { opacity: 1, width: s + "px", height: s + "px", backgroundColor: COLS[(k + d.pr * 2) % 5],
+        transform: `translate(${hx + ox * v}px, ${hy + oy * v}px)` });
+    });
+  });
 }
