@@ -194,59 +194,32 @@ function slices(img) {
 const weaveIn = (t, wv, at, d) => t.fromTo(wv.st, { p: 0 }, { p: 1, duration: d, ease: "none", onUpdate: wv.draw }, at);
 // la séance photo : un viseur glisse d'un détail à l'autre ; la mise au point se fait sur lui, le reste de l'œuvre est flou
 const pImg = photo.querySelector("img");
-// Le portrait en 4 cartes : décor, modèle, stylisme, cadre arrivent un par un, en gros plan, comme des cartes qu'on retourne ;
-// puis les 4 cartes reviennent se poser exactement à leur place dans l'œuvre, qui se recompose (la séance).
-const KC = [   // détail : [gauche, haut, largeur, hauteur] en fraction de la photo (même proportion que la carte)
-  { i: 0, r: [.62, .5, .25, .227] },
-  { i: 1, r: [.22, .1, .40, .363] },
-  { i: 2, r: [.22, .5, .44, .4] },
-  { i: 3, r: [0, 0, .33, .3] }
-];
-const pin3 = document.querySelector("#anatomie .pin");
-const kcards = KC.map(({ i, r }, n) => {
-  const li = items[i], el = document.createElement("div"); el.className = "kc";
-  el.innerHTML = `<div class="kc__pic" style="background-size:${100 / r[2]}% ${100 / r[3]}%;background-position:${r[0] / (1 - r[2]) * 100}% ${r[1] / (1 - r[3]) * 100}%"></div>
-    <div class="kc__cap"><b>${li.querySelector("button").lastChild.textContent}<span>0${n + 1}</span></b><p>${li.querySelector("p").innerHTML}</p></div>`;
-  pin3.append(el); return { el, pic: el.querySelector(".kc__pic"), cap: el.querySelector(".kc__cap"), r };
-});
-const seance = document.createElement("div"); seance.className = "kc__cap kc__final";
-seance.innerHTML = `<b>${items[4].querySelector("button").lastChild.textContent}</b><p>${items[4].querySelector("p").innerHTML}</p>`;
-pin3.append(seance);
-// où chaque carte doit se poser pour retrouver sa place dans l'œuvre entière
-const landing = (k, prop) => () => {
-  const P = photo.getBoundingClientRect(), C = kcards[k].pic, cw = C.offsetWidth, ch = C.offsetHeight;
-  const B = pin3.getBoundingClientRect(), r = kcards[k].r;
-  const cx = C.offsetLeft + kcards[k].el.offsetLeft + cw / 2, cy = C.offsetTop + kcards[k].el.offsetTop + ch / 2;
-  const tx = P.left - B.left + (r[0] + r[2] / 2) * P.width, ty = P.top - B.top + (r[1] + r[3] / 2) * P.height;
-  return prop === "x" ? tx - cx : prop === "y" ? ty - cy : (r[3] * P.height) / ch;
-};
-const CW = [.16, .32, .48, .64];   // début de chaque carte dans la scène
-const t3 = tl("#anatomie");
-show(t3, ".ana__head", .1);
-kcards.forEach(({ el, pic, cap }, k) => {
-  const a = CW[k], other = (k % 2 ? 1 : -1);
-  t3.set(el, { opacity: 1 }, a - .001)
-    .fromTo(pic, { yPercent: 120, xPercent: -20 * other, rotation: -24 * other, rotationX: 50, transformPerspective: 1400, transformOrigin: "50% 100%" },
-      { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out" }, a)
-    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
-      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .04, ease: "power3.out" }, a + .02)
-    .fromTo(cap.children, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006 }, a + .035)
-    // la carte se range : elle s'envole en petit vers le haut, en attendant la recomposition
-    .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .025, ease: "power2.in" }, a + .13)
-    .to(pic, { yPercent: -130, xPercent: 14 * other, rotation: 18 * other, rotationX: -40, transformOrigin: "50% 0%", duration: .03, ease: "power2.in" }, a + .13);
-});
-// recomposition : les 4 détails redescendent ensemble et se posent pile à leur place
-kcards.forEach(({ el, pic }, k) => {
-  t3.set(pic, { transformOrigin: "50% 50%", immediateRender: false }, .8)
-    .fromTo(el, { x: 0, y: 0 }, { x: landing(k, "x"), y: landing(k, "y"), duration: .001, immediateRender: false }, .8)
-    .fromTo(pic, { scale: landing(k, "s"), yPercent: -160, xPercent: 0, rotation: (k % 2 ? 12 : -12), rotationX: -30 },
-      { scale: landing(k, "s"), yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out", immediateRender: false }, .8 + k * .012);
-});
-t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .02 }, .875)
-  .to(kcards.map((c) => c.el), { opacity: 0, duration: .015 }, .89)
-  .fromTo(seance, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: .03, ease: "power3.out" }, .88)
-  .to(".ana__photo, .ana__head, .kc__final", { opacity: 0, y: -40, duration: .04 }, .96);
-
+// L'éditorial de mode : l'œuvre reste intacte, à gauche ; à droite, comme dans un magazine, une citation et les crédits
+// de la photo (décor, modèle, stylisme, cadre, séance). Au scroll, un crédit s'allume à la fois, et un petit gros plan
+// du détail correspondant change doucement dans le coin.
+const DET = [[.62, .5, .25, .227], [.28, .09, .34, .31], [.22, .5, .44, .4], [0, 0, .33, .3], [.3, .1, .3, .273]];
+const edRows = [...document.querySelectorAll(".ed__cr > div")], det = [...document.querySelectorAll(".ed__det i")];
+const detCap = document.querySelector(".ed__det figcaption");
+det.forEach((d, k) => { const r = DET[k]; Object.assign(d.style, { backgroundSize: `${100 / r[2]}% ${100 / r[3]}%`, backgroundPosition: `${r[0] / (1 - r[2]) * 100}% ${r[1] / (1 - r[3]) * 100}%` }); });
+let edOn = -2;
+function edStep(s) {
+  if (s === edOn) return; edOn = s;
+  edRows.forEach((r, k) => r.classList.toggle("is-on", k === s));
+  det.forEach((d, k) => d.classList.toggle("is-on", k === Math.max(0, s)));
+  detCap.textContent = "Détail · " + edRows[Math.max(0, s)].querySelector("dt").textContent;
+}
+const ED = [.3, .44, .58, .72, .86];
+const t3 = tl("#anatomie", { onUpdate(self) { let s = -1; ED.forEach((v, k) => { if (self.progress >= v - .04) s = k; }); edStep(s); } });
+show(t3, ".ana__head", .08);
+t3.fromTo(".ana__photo", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .08, ease: "power2.out" }, .1)
+  .fromTo(".ana__photo", { "--sh": 0 }, { "--sh": 1, duration: .06 }, .14)
+  .fromTo(".ed", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .05, ease: "power2.out" }, .15)
+  .fromTo(".ed__lab", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .04 }, .16)
+  .fromTo(".ed__q", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .06, ease: "power2.out" }, .18)
+  .fromTo(".ed__cr", { "--rule": 0 }, { "--rule": 1, duration: .06, ease: "power2.inOut" }, .22)
+  .fromTo(".ed__cr > div", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .03, stagger: .01 }, .24)
+  .fromTo(".ed__det", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .05 }, .27)
+  .to(".ana__photo, .ana__head, .ed, .ed__det", { opacity: 0, y: -30, duration: .04 }, .95);
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie");
 show(t3b, ".gal__label", .02, .03, 10);
@@ -263,7 +236,7 @@ gsap.utils.toArray(".work").forEach((w, i) => {
     .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
       { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
     .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
-  t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .05, ease: "power2.inOut" }, c + .036)
+  t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .05, ease: "power2.inOut" }, c + .045)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
@@ -379,7 +352,7 @@ function syncMusic() {
     const S = r.width * (innerWidth < 861 ? .42 : .6), t = performance.now() / 1000;
     // une seule paire par œuvre, qui alterne d'une œuvre à l'autre (haut droite + bas gauche, puis haut gauche + bas droite) ;
     // elle sort lentement une fois l'œuvre posée et rentre lentement avant qu'elle reparte
-    const v0 = ease((u - .36) / .2) * (1 - ease((u - .6) / .16)), prog = k % 2 ? [0, v0] : [v0, 0];
+    const v0 = ease((u - .34) / .2) * (1 - ease((u - .64) / .14)), prog = k % 2 ? [0, v0] : [v0, 0];
     DEF.forEach((d, i) => {
       const e = sq[i], v = prog[d.pr];
       if (v <= .001) { e.style.opacity = 0; return; }
