@@ -376,20 +376,28 @@ function syncMusic() {
   requestAnimationFrame(loop);
 }
 
-/* Galerie : en fond, derrière le tissu, les aplats de couleur du dossier de presse de la Philharmonie.
-   Ils glissent depuis les bords quand les œuvres arrivent, changent de couleurs à chaque œuvre, et repartent ensuite. */
+/* Galerie : en fond, derrière le tissu, deux grands carrés de couleur comme sur le dossier de presse de la Philharmonie :
+   l'un en haut à droite, l'autre en bas à gauche, qui débordent de l'œuvre. Une couleur par œuvre. */
 {
-  const box = document.querySelector(".blocks"), bl = [...box.children];
-  const B = "#003baf", V = "#38a334", J = "#ffd60d", O = "#ff6902", C = "#009dc1";
-  const SETS = [[B, V, J, B, V, C, O, B], [C, V, B, J, O, B, V, C], [V, B, O, V, C, J, B, O], [O, J, V, O, B, V, C, J], [J, O, C, B, V, O, J, B]];
+  const box = document.querySelector(".blocks"), [tr, bl] = box.children;
+  const COLS = ["#38a334", "#003baf", "#ff6902", "#009dc1", "#ffd60d"];
+  const imgs = [...document.querySelectorAll(".work img")];
   let cur = -1;
-  const paint = (k) => { if (k === cur) return; cur = k; bl.forEach((b, i) => { b.style.backgroundColor = SETS[k][i]; }); };
+  const place = (k) => {
+    const im = imgs[k]; if (!im) return;
+    const r = im.getBoundingClientRect(); if (r.width < 20) return;
+    const S = r.width * .64;
+    Object.assign(tr.style, { left: r.right - r.width * .24 + "px", top: r.top - S * .62 + "px", width: S + "px", height: S + "px" });
+    Object.assign(bl.style, { left: r.left - S * .62 + "px", top: r.bottom - r.height * .16 + "px", width: S + "px", height: S * 1.1 + "px" });
+  };
+  const paint = (k) => { if (k === cur) return; cur = k; tr.style.backgroundColor = bl.style.backgroundColor = COLS[k]; };
   paint(0);
   ScrollTrigger.create({ trigger: "#galerie", start: "top top", end: "bottom bottom",
     onUpdate(self) {
       const p = self.progress;
       box.classList.toggle("is-on", p > .015 && p < .975);
       let k = 0; W.forEach((c, i) => { if (p > c - .1) k = i; }); paint(k);
+      if (Math.abs(p - W[k]) < .03) place(k);                  // l'œuvre est posée : on cale les carrés sur elle
     },
     onLeave() { box.classList.remove("is-on"); }, onLeaveBack() { box.classList.remove("is-on"); } });
 }

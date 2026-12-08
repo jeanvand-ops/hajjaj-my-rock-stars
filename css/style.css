@@ -293,16 +293,9 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 .work em { font-family: var(--sans); font-style: normal; font-size: .78rem; font-weight: 500; letter-spacing: .14em; color: var(--muted); margin: .35rem 0 .9rem; }
 /* Galerie : aplats de couleur du dossier de presse (derrière le tissu), séparés par de fines marges claires */
 .blocks { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.blocks i { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); background: #003baf;
-  transform: translate(var(--dx, 0), var(--dy, 0)); opacity: 0;
-  transition: transform 1.4s cubic-bezier(.2,.8,.2,1), opacity .9s ease, background-color 1.1s ease; transition-delay: calc(var(--d) * 70ms); }
+.blocks i { position: absolute; left: 60%; top: 0; width: 20vw; height: 20vw; background: #38a334; opacity: 0;
+  transition: transform 1.4s cubic-bezier(.2,.8,.2,1), opacity .9s ease, background-color 1.1s ease, left .9s ease, top .9s ease, width .9s ease, height .9s ease; }
+.blk--tr { transform: translate(40%, -40%); }
+.blk--bl { transform: translate(-40%, 40%); transition-delay: .12s; }
 .blocks.is-on i { transform: none; opacity: 1; }
-.blocks i:nth-child(1) { --l: -2%;  --t: -2%;  --w: 13.5%; --h: 39%; --dx: -110%; --d: 0; }
-.blocks i:nth-child(2) { --l: -2%;  --t: 38.6%; --w: 21%;  --h: 29.6%; --dx: -110%; --d: 1; }
-.blocks i:nth-child(3) { --l: -2%;  --t: 69.8%; --w: 9.4%; --h: 34%; --dy: 110%; --d: 2; }
-.blocks i:nth-child(4) { --l: 8.6%; --t: 69.8%; --w: 18%;  --h: 34%; --dy: 110%; --d: 3; }
-.blocks i:nth-child(5) { --l: 77%;  --t: -2%;  --w: 25%;  --h: 26.5%; --dy: -110%; --d: 1; }
-.blocks i:nth-child(6) { --l: 89.3%; --t: 26.1%; --w: 12.7%; --h: 40.5%; --dx: 110%; --d: 2; }
-.blocks i:nth-child(7) { --l: 71%;  --t: 79%;  --w: 17.1%; --h: 25%; --dy: 110%; --d: 3; }
-.blocks i:nth-child(8) { --l: 89.3%; --t: 68.2%; --w: 12.7%; --h: 36%; --dx: 110%; --d: 4; }
 @media (max-width: 860px) { .blocks i { opacity: 0 !important; } .blocks.is-on i { opacity: .9 !important; } }
