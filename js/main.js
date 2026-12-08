@@ -258,12 +258,12 @@ gsap.utils.toArray(".work").forEach((w, i) => {
   // l'œuvre arrive comme une carte qu'on retourne (d'après l'animation de Jean) : elle monte du bas en pivotant, puis se pose bien à plat
   t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .012 }, c - .085)
     .fromTo(pic, { yPercent: 115, xPercent: -18, rotation: -26, rotationX: 48, transformPerspective: 1400, transformOrigin: "50% 100%" },
-      { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .05, ease: "power3.out" }, c - .085)
+      { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .075, ease: "power2.out" }, c - .085)
     .fromTo(pic, { "--sh": 0 }, { "--sh": 1, duration: .03 }, c - .06)
     .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
       { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
     .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
-  t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .035, ease: "power2.in" }, c + .05)
+  t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .05, ease: "power2.inOut" }, c + .036)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
@@ -377,8 +377,9 @@ function syncMusic() {
     if (k < 0 || !list[k]) { sq.forEach((e) => { e.style.opacity = 0; }); return; }
     const u = (p - (W[k] - .085)) / .17, r = list[k].getBoundingClientRect();
     const S = r.width * (innerWidth < 861 ? .42 : .6), t = performance.now() / 1000;
-    // paire 1 : sort à 28-38 %, rentre à 50-56 % ; paire 2 : sort à 56-64 %, rentre à 74-80 %
-    const prog = [ease((u - .28) / .1) * (1 - ease((u - .5) / .06)), ease((u - .56) / .08) * (1 - ease((u - .74) / .06))];
+    // une seule paire par œuvre, qui alterne d'une œuvre à l'autre (haut droite + bas gauche, puis haut gauche + bas droite) ;
+    // elle sort lentement une fois l'œuvre posée et rentre lentement avant qu'elle reparte
+    const v0 = ease((u - .36) / .2) * (1 - ease((u - .6) / .16)), prog = k % 2 ? [0, v0] : [v0, 0];
     DEF.forEach((d, i) => {
       const e = sq[i], v = prog[d.pr];
       if (v <= .001) { e.style.opacity = 0; return; }
@@ -386,7 +387,7 @@ function syncMusic() {
       const cx = d.sx > 0 ? r.right : r.left, cy = d.sy > 0 ? r.bottom : r.top;
       const hx = cx - (d.sx > 0 ? s : 0), hy = cy - (d.sy > 0 ? s : 0);          // caché sous le coin de l'œuvre
       const ox = d.sx * s * .62, oy = d.sy * s * .55;                             // sorti : il déborde du coin
-      Object.assign(e.style, { opacity: 1, width: s + "px", height: s + "px", backgroundColor: COLS[(k + d.pr * 2) % 5],
+      Object.assign(e.style, { opacity: 1, width: s + "px", height: s + "px", backgroundColor: COLS[k],
         transform: `translate(${hx + ox * v}px, ${hy + oy * v}px)` });
     });
   });
