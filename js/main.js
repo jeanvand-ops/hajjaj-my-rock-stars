@@ -375,3 +375,21 @@ function syncMusic() {
   const loop = (t) => { if (t - last > 120) { last = t; check(); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
+
+/* Galerie : en fond, derrière le tissu, les aplats de couleur du dossier de presse de la Philharmonie.
+   Ils glissent depuis les bords quand les œuvres arrivent, changent de couleurs à chaque œuvre, et repartent ensuite. */
+{
+  const box = document.querySelector(".blocks"), bl = [...box.children];
+  const B = "#003baf", V = "#38a334", J = "#ffd60d", O = "#ff6902", C = "#009dc1";
+  const SETS = [[B, V, J, B, V, C, O, B], [C, V, B, J, O, B, V, C], [V, B, O, V, C, J, B, O], [O, J, V, O, B, V, C, J], [J, O, C, B, V, O, J, B]];
+  let cur = -1;
+  const paint = (k) => { if (k === cur) return; cur = k; bl.forEach((b, i) => { b.style.backgroundColor = SETS[k][i]; }); };
+  paint(0);
+  ScrollTrigger.create({ trigger: "#galerie", start: "top top", end: "bottom bottom",
+    onUpdate(self) {
+      const p = self.progress;
+      box.classList.toggle("is-on", p > .015 && p < .975);
+      let k = 0; W.forEach((c, i) => { if (p > c - .1) k = i; }); paint(k);
+    },
+    onLeave() { box.classList.remove("is-on"); }, onLeaveBack() { box.classList.remove("is-on"); } });
+}
