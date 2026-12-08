@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v27";
+import { FABRICS, threads, grain } from "./patterns.js?v=v28";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -70,7 +70,7 @@ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
 `;
 const CLOTH = /* glsl */`
 uniform float uJoin, uTime, uPhase, uLen, uWid, uAmp, uSweep, uBeat, uCell, uLift, uFlow, uWrap, uTear, uHero, uRot;
-uniform sampler2D uWordTex, uSideTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
+uniform sampler2D uWordTex, uSideTex, uWideTex; uniform vec4 uWordR;   // masque flou du mot HAJJAJ : centre (xy) et taille (zw)
 uniform vec2 uView; uniform vec3 uPos, uHX, uHW, uHZ; uniform vec3 uMouse;   // souris : position (xy) et force du souffle (z)
 attribute float aStrip;
 ${NOISE}
@@ -160,8 +160,11 @@ vec3 clothP(vec2 q) {
       // l'étoffe est tissée dans le mot : elle passe sous une lettre, sur la suivante… elle ne change de côté
       // que dans les espaces entre les lettres, jamais au travers d'une lettre
       float sd = clamp((texture2D(uSideTex, uv).r - .5) * 2.8, -1., 1.);
+      // près du mot, l'étoffe se rapproche doucement de son plan : les passages dessus/dessous restent souples, la texture ne s'étire pas
+      float kw = smoothstep(.0, .35, texture2D(uWideTex, uv).r * uHero);
+      p.z = mix(p.z, p.z * .4, kw);
       float k = smoothstep(.02, .3, m);
-      float zf = max(p.z, .45 + .25 * m), zb = min(p.z, -.45 - .25 * m);
+      float zf = max(p.z, .38 + .2 * m), zb = min(p.z, -.38 - .2 * m);
       p.z = mix(p.z, mix(zb, zf, sd * .5 + .5), k);
     }
   }
@@ -177,7 +180,7 @@ const NORMAL_CODE = `
 const U = {
   uTime: { value: 0 }, uPhase: { value: 0 }, uLen: { value: 26 }, uWid: { value: 8 }, uAmp: { value: 1 }, uLift: { value: 0 },
   uSweep: { value: -2 }, uBeat: { value: 0 }, uCell: { value: 3.4 }, uFlow: { value: 0 }, uWrap: { value: 0 }, uTear: { value: 0 }, uJoin: { value: 0 }, uHero: { value: 0 }, uRot: { value: 0 },
-  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uWordTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uSideTex: { value: new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1) }, uWideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uWordR: { value: new THREE.Vector4(0, 0, 1, 1) },
   uView: { value: new THREE.Vector2(24, 15) }, uMouse: { value: new THREE.Vector3(0, 0, 0) }, uPos: { value: new THREE.Vector3() },
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
@@ -324,11 +327,21 @@ async function makeWord() {
   g.font = `400 ${fs}px "Anton", Impact, sans-serif`;
   const xs = []; let x = 2048 - (L.reduce((a, ch) => a + g.measureText(ch).width, 0) + gap * (L.length - 1)) / 2;
   L.forEach((ch) => { xs.push(x); g.fillText(ch, x, 640); x += g.measureText(ch).width + gap; });
-  // carte des côtés : blanc = devant, noir = derrière, gris ailleurs, très floutée pour que le passage se fasse dans les espaces
+  // carte des côtés : noir = l'étoffe passe derrière la lettre ; blanc = elle passe devant, mais seulement sur une partie
+  // de la lettre (la boucle du J, la barre du A et du H), pour que le titre reste toujours lisible
+  const FRONT = { H: [.42, .6], A: [.56, .74], J: [.66, 1.02] };
+  const lc = document.createElement("canvas"); lc.width = 512; lc.height = 150;
+  const lg = lc.getContext("2d"); lg.textAlign = "left"; lg.textBaseline = "middle"; lg.font = `400 ${fs / 8}px "Anton", Impact, sans-serif`;
+  lg.fillStyle = "#000"; lg.strokeStyle = "#000"; lg.lineWidth = 8;
+  L.forEach((ch, i) => { lg.fillText(ch, xs[i] / 8, 80); lg.strokeText(ch, xs[i] / 8, 80); });
+  lg.globalCompositeOperation = "source-atop"; lg.fillStyle = "#fff";
+  L.forEach((ch, i) => {
+    const mtr = lg.measureText(ch), top = 80 - mtr.actualBoundingBoxAscent, h = mtr.actualBoundingBoxAscent + mtr.actualBoundingBoxDescent, [a, b] = FRONT[ch];
+    lg.fillRect(xs[i] / 8 - 6, top + a * h, mtr.width + 12, (b - a) * h);
+  });
   const sc = document.createElement("canvas"); sc.width = 512; sc.height = 150;
   const sg = sc.getContext("2d"); sg.fillStyle = "rgb(128,128,128)"; sg.fillRect(0, 0, 512, 150);
-  sg.filter = "blur(7px)"; sg.textAlign = "left"; sg.textBaseline = "middle"; sg.font = `400 ${fs / 8}px "Anton", Impact, sans-serif`;
-  L.forEach((ch, i) => { sg.fillStyle = SIDE[i] ? "#fff" : "#000"; sg.strokeStyle = sg.fillStyle; sg.lineWidth = 10; sg.fillText(ch, xs[i] / 8, 80); sg.strokeText(ch, xs[i] / 8, 80); });
+  sg.filter = "blur(5px)"; sg.drawImage(lc, 0, 0);
   const st = new THREE.CanvasTexture(sc); st.minFilter = st.magFilter = THREE.LinearFilter; st.generateMipmaps = false;
   U.uSideTex.value = st;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso);
@@ -336,6 +349,9 @@ async function makeWord() {
   const mc = document.createElement("canvas"); mc.width = 512; mc.height = 150;
   const mg = mc.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, 512, 150);
   mg.filter = "blur(11px)"; mg.drawImage(c, 0, 0, 512, 150);
+  const wc = document.createElement("canvas"); wc.width = 512; wc.height = 150;
+  const wg = wc.getContext("2d"); wg.fillStyle = "#000"; wg.fillRect(0, 0, 512, 150); wg.filter = "blur(24px)"; wg.drawImage(c, 0, 0, 512, 150); wg.drawImage(c, 0, 0, 512, 150);
+  const wt = new THREE.CanvasTexture(wc); wt.minFilter = wt.magFilter = THREE.LinearFilter; wt.generateMipmaps = false; U.uWideTex.value = wt;
   const mt = new THREE.CanvasTexture(mc); mt.minFilter = mt.magFilter = THREE.LinearFilter; mt.generateMipmaps = false;
   U.uWordTex.value = mt;
   const m = new THREE.MeshLambertMaterial({ map: t, color: 0xf1e2cc, transparent: true, alphaTest: .5, emissive: 0x2a1a10, depthWrite: true });

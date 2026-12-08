@@ -110,14 +110,24 @@ h2 em, h1 em { font-size: 1.05em; }
   color: var(--ink); background: var(--cream); padding: .45em .8em; border-radius: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; transition: opacity .3s, transform .4s; pointer-events: none; }
 .hot:hover::after, .hot:focus-visible::after, .hot.is-on::after { opacity: 1; transform: translate(-50%, 9px); }
 .ana__photo.is-open .hot { opacity: 1; transform: scale(1); }
-.ana__photo.is-zoom .hot:not(.is-on) { opacity: 0; pointer-events: none; }
 .ana__photo { overflow: hidden; box-shadow: 0 50px 100px rgba(40,10,20,calc(.45 * var(--sh, 1))), 0 10px 24px rgba(40,10,20,calc(.3 * var(--sh, 1))) !important; }
-.ana__zoom { position: absolute; inset: 0; will-change: transform; }
-.ana__photo.is-zoom .ana__spot { opacity: 0 !important; }
-/* l'œuvre tissée : des lés verticaux de l'image */
-.slices { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.slices img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; box-shadow: none !important; }
+.ana__spot { display: none; }
+/* l'œuvre se tisse : des fils de chaîne verticaux descendent, puis les fils de trame passent un à un */
+.weave { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.weave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; box-shadow: none !important; }
 img.is-sliced { opacity: 0; }
+/* Keziah : le reste de l'œuvre passe en noir et blanc, la couleur reste sur le détail commenté */
+.ana__mono { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transition: opacity 1s ease;
+  filter: grayscale(1) brightness(.82) contrast(1.05);
+  -webkit-mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse var(--mr, 20%) calc(var(--mr, 20%) * .74) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%); }
+.ana__photo.is-mono .ana__mono { opacity: 1; }
+.ana__ring { position: absolute; left: var(--mx, 50%); top: var(--my, 50%); width: calc(var(--mr, 20%) * 1.25); aspect-ratio: 1 / .74; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1px solid rgba(255,248,236,.0); pointer-events: none; transition: border-color .8s; }
+.ana__photo.is-mono .ana__ring { border-color: rgba(255,248,236,.55); }
+.work figcaption { position: relative; }
+/* curseur : de petits objets pendus à des fils, comme un porte-clés */
+.charms { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 70; pointer-events: none; }
 .pic { position: relative; display: block; box-shadow: 0 50px 100px rgba(20,10,10,calc(.45 * var(--sh, 1))), 0 10px 24px rgba(20,10,10,calc(.3 * var(--sh, 1))); }
 .pic > img { display: block; box-shadow: none !important; }
 .ana__steps { list-style: none; position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: min(26vw, 360px); display: grid; gap: .3rem; z-index: 3;

@@ -128,30 +128,35 @@ const photo = document.querySelector(".ana__photo"), spot = document.querySelect
 const items = document.querySelectorAll(".ana__steps li"), hots = document.querySelectorAll(".hot");
 // chaque repère : un point discret ; actif, l'œuvre zoome lentement sur ce détail
 hots.forEach((h, i) => { h.style.setProperty("--i", i); h.innerHTML = "<i></i>"; });
-const ZOOMS = [1.7, 2.3, 1.9, 2.1, 1];
-// l'œuvre apparaît comme un tissage : l'image arrive en lés verticaux, un sur deux par le haut et par le bas
-function slices(img, n = 7) {
-  const box = document.createElement("span"); box.className = "slices"; box.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement("img"); c.src = img.currentSrc || img.src; c.alt = ""; c.decoding = "async";
-    c.style.clipPath = `inset(0 ${(100 - (i + 1) * 100 / n).toFixed(3)}% 0 ${(i * 100 / n).toFixed(3)}%)`;
-    box.append(c);
-  }
+// l'œuvre se tisse : fils de chaîne (verticaux) qui descendent, puis fils de trame (horizontaux) qui passent un à un
+function slices(img, nw = 14, nh = 10) {
+  const box = document.createElement("span"); box.className = "weave"; box.setAttribute("aria-hidden", "true");
+  const mk = (clip) => { const c = document.createElement("img"); c.src = img.currentSrc || img.src; c.alt = ""; c.decoding = "async"; c.style.clipPath = clip; box.append(c); return c; };
+  const warp = [], weft = [];
+  for (let i = 0; i < nw; i++) warp.push(mk(`inset(0 ${(100 - (i + 1) * 100 / nw).toFixed(3)}% 0 ${(i * 100 / nw).toFixed(3)}%)`));
+  for (let j = 0; j < nh; j++) weft.push(mk(`inset(${(j * 100 / nh).toFixed(3)}% 0 ${(100 - (j + 1) * 100 / nh).toFixed(3)}% 0)`));
   img.after(box); img.classList.add("is-sliced");
-  return [...box.children];
+  return { warp, weft };
 }
-const weaveIn = (t, sl, at, d) => t.fromTo(sl, { yPercent: (i) => (i % 2 ? 104 : -104) }, { yPercent: 0, duration: d, ease: "power3.out", stagger: { each: d * .09, from: "center" } }, at);
-// la loupe : un calque qui zoome dans l'œuvre, autour du détail commenté
-const zoomer = document.createElement("div"); zoomer.className = "ana__zoom";
-const pImg = photo.querySelector("img"); pImg.before(zoomer); zoomer.append(pImg, spot);
+const weaveIn = (t, { warp, weft }, at, d) => {
+  // la chaîne descend, en fils fins et pâles
+  t.fromTo(warp, { yPercent: -100, opacity: 0 }, { yPercent: 0, opacity: .45, duration: d * .45, ease: "power2.out", stagger: { each: d * .02, from: "start" } }, at)
+  // la trame passe d'un côté puis de l'autre, comme la navette
+   .fromTo(weft, { xPercent: (j) => (j % 2 ? 100 : -100), opacity: 0 }, { xPercent: 0, opacity: 1, duration: d * .4, ease: "sine.inOut", stagger: d * .045 }, at + d * .35)
+   .to(warp, { opacity: 1, duration: d * .2 }, at + d * .8);
+};
+// le détail commenté garde sa couleur, le reste de l'œuvre passe en noir et blanc
+const pImg = photo.querySelector("img");
+const mono = document.createElement("img"); mono.className = "ana__mono"; mono.alt = ""; mono.setAttribute("aria-hidden", "true"); mono.src = pImg.currentSrc || pImg.src;
+const ring = document.createElement("span"); ring.className = "ana__ring"; ring.setAttribute("aria-hidden", "true");
+const MONO = [[76, 40, 34], [41, 19, 26], [47, 62, 34], [6, 52, 22], [50, 50, 120]];
 let step = -2;
 function setStep(s) {
   if (s === step) return; step = s;
   items.forEach((li, i) => li.classList.toggle("is-on", i === s));
   hots.forEach((h) => h.classList.toggle("is-on", +h.dataset.step === s));
-  photo.classList.toggle("is-zoom", s >= 0 && s < 4);
-  const [x, y] = s >= 0 ? SPOTS[s] : [50, 50];
-  gsap.to(zoomer, { scale: s >= 0 ? ZOOMS[s] : 1, transformOrigin: `${x}% ${y}%`, duration: 1.6, ease: "power3.inOut", overwrite: true });
+  photo.classList.toggle("is-mono", s >= 0 && s < 4);
+  if (s >= 0) { const [x, y, r] = MONO[s]; gsap.to(photo, { "--mx": x + "%", "--my": y + "%", "--mr": r + "%", duration: 1.2, ease: "power3.inOut", overwrite: true }); }
 }
 const t3 = tl("#anatomie", { onUpdate(self) {
   const p = self.progress; let s = -1; STEPS.forEach((v, i) => { if (p >= v) s = i; });
@@ -165,8 +170,9 @@ t3.fromTo(".ana__photo", { opacity: 0 }, { opacity: 1, duration: .03 }, .2)
   .fromTo(".ana__steps li", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .03, stagger: .008, ease: "power2.out" }, .31)
   .fromTo(".ana__hint", { opacity: 0 }, { opacity: .8, duration: .04 }, .28)
   .to(".ana__photo, .ana__steps, .ana__head, .ana__hint", { opacity: 0, y: -40, duration: .05 }, .95);
-weaveIn(t3, slices(pImg), .2, .07);
-gsap.set(spot, { "--sx": "50%", "--sy": "50%", "--sr": "30%" });
+const pw = slices(pImg); pw.warp[0].parentNode.after(mono); mono.after(ring);
+weaveIn(t3, pw, .2, .09);
+gsap.set(photo, { "--mx": "50%", "--my": "50%", "--mr": "120%" });
 document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
   const st = t3.scrollTrigger, s = +b.dataset.step;
   goto(st.start + (st.end - st.start) * (STEPS[s] + .04), 1.6);
@@ -187,7 +193,7 @@ gsap.utils.toArray(".work").forEach((w, i) => {
     .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
       { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
     .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
-  weaveIn(t3b, sl, c - .085, .045);
+  weaveIn(t3b, sl, c - .09, .06);
   t3b.to(pic, { y: -90, x: -30, rotation: -3, duration: .035, ease: "power2.in" }, c + .045)
     .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
