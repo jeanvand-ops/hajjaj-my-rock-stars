@@ -199,27 +199,43 @@ const pImg = photo.querySelector("img");
 const xpRig = document.querySelector(".xp__rig"), xpL = [...document.querySelectorAll(".xp__l")];
 const xpCans = [...document.querySelectorAll(".xp__can")].map((c) => ({ c, k: +getComputedStyle(c).getPropertyValue("--k") || +c.style.getPropertyValue("--k") }));
 const xpA = [...document.querySelectorAll(".xp__a")], xpTags = [...document.querySelectorAll(".xp__tag")];
-const X = { ex: 0, rz: 0, cans: 0, back: 0 };
-const XZ = [-.27, .03, .3];                                     // profondeur de chaque couche, en hauteur d'œuvre
+const X = { b: 0, g: 0, ry: 0, u0: 1, u1: 1, u2: 1, cans: 0, back: 0 };
 const ez = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 let xmx = 0, xmy = 0, xtx = 0, xty = 0;
 addEventListener("pointermove", (e) => { xtx = e.clientX / innerWidth - .5; xty = e.clientY / innerHeight - .5; }, { passive: true });
-const anaSec = document.getElementById("anatomie");
+const anaSec = document.getElementById("anatomie"), xpPage = document.querySelector(".xp__page"), xpSh = [...document.querySelectorAll(".xp__sh")];
+const GAP = [-.2, 0, .2];                       // place de chaque couche sur la page, d'arrière en avant (en hauteur d'œuvre)
+const PF = .42, PD = 1.55;                      // bord avant de la page et profondeur de la page
 function renderXP() {
   const r = anaSec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
   xmx += (xtx - xmx) * .08; xmy += (xty - xmy) * .08;
-  const ex = X.ex, H = photo.offsetHeight, open = ex > .002 || X.cans > .002 || Math.abs(X.rz) > .05;
-  photo.classList.toggle("is-xp", open); window.__xp = ex;
+  const B = X.b, H = photo.offsetHeight, Wd = photo.offsetWidth, ups = [X.u0, X.u1, X.u2];
+  const open = B > .002 || X.g > .002 || ups.some((u) => u < .998) || X.cans > .002;
+  photo.classList.toggle("is-xp", open); window.__xp = Math.max(B, X.g);
   if (!open) return;
-  const tilt = .35 + ex, beat = 1 + .012 * ((window.G && (G.pulse ?? G.beat)) || 0);
-  xpRig.style.transform = `translateY(${(.1 * H * ex).toFixed(1)}px) rotateX(${ex * 50 - xmy * 8 * tilt}deg) rotateY(${xmx * 12 * tilt}deg) rotateZ(${X.rz}deg) scale(${(1 - .32 * ex) * beat})`;
-  photo.style.setProperty("--ex", ex.toFixed(3));
-  xpL.forEach((l, i) => { l.style.transform = `translateZ(${(XZ[i] * H * ex).toFixed(1)}px)`; });
+  const beat = 1 + .012 * ((window.G && (G.pulse ?? G.beat)) || 0), tilt = .3 + B;
+  // vue de dessus sur le livre ouvert ; la souris fait tourner légèrement la page
+  xpRig.style.transform = `translateY(${(.16 * H * B).toFixed(1)}px) rotateX(${(-54 * B - xmy * 7 * tilt).toFixed(2)}deg) rotateY(${(X.ry + xmx * 14 * tilt).toFixed(2)}deg) scale(${((1 - .2 * B) * beat).toFixed(4)})`;
+  xpPage.style.setProperty("--pd", PD * 100 / 1 + "%");
+  xpPage.style.height = (PD * H) + "px";
+  xpPage.style.transform = `translateZ(${(PF * H).toFixed(1)}px) rotateX(-90deg)`;
+  xpPage.style.setProperty("--pg", Math.min(1, B * 1.6).toFixed(3));
+  photo.style.setProperty("--ex", B.toFixed(3));
+  xpL.forEach((l, i) => {
+    const u = ups[i], z = GAP[i] * H * X.g;
+    // couchée : la couche est à plat sur la page (pliée vers l'arrière) ; dressée : debout, comme une découpe de livre animé
+    l.style.transform = `translateZ(${z.toFixed(1)}px) translateY(${(-(2 - i) * .6 * (1 - u)).toFixed(2)}px) rotateX(${((1 - u) * 90).toFixed(2)}deg)`;
+    l.style.setProperty("--tab", Math.min(1, X.g * 2).toFixed(2));
+    // ombre portée sur la page, derrière la couche (lumière de face), qui s'allonge quand elle se dresse
+    const sh = xpSh[i], len = u * .3 * H * B, w = (i === 2 ? 1 : .72) * Wd * (i === 1 ? .45 : 1);
+    sh.style.left = ((1.44 * Wd - w) / 2) + "px"; sh.style.width = w + "px";
+    sh.style.top = ((PF * H - z) + 4) + "px"; sh.style.height = Math.max(1, len) + "px";
+    sh.style.opacity = (u * B * (i === 1 ? .55 : .42)).toFixed(3);
+  });
   xpCans.forEach(({ c, k }) => {
     const pop = ez((X.cans - k * .78) / .22) * (1 - ez((X.back - k * .78) / .22));
     c.style.setProperty("--pz", (pop * .11 * H).toFixed(1)); c.style.setProperty("--pr", (-pop * 26).toFixed(1));
   });
-  // chaque légende suit sa couche, à droite de l'œuvre
   const pin = anaSec.querySelector(".pin").getBoundingClientRect();
   xpTags.forEach((t, i) => {
     if (+getComputedStyle(t).opacity < .01) return;
@@ -230,21 +246,26 @@ function renderXP() {
   });
 }
 gsap.ticker.add(renderXP);
+const pop = { duration: .07, ease: "back.out(1.7)" };
 const t3 = tl("#anatomie");
 show(t3, ".ana__head", .08);
 t3.fromTo(".ana__photo", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .08, ease: "power2.out" }, .1)
   .fromTo(".ana__photo", { "--sh": 0 }, { "--sh": 1, duration: .06 }, .14)
-  // 1) l'œuvre se démonte : elle bascule, les couches s'écartent
-  .fromTo(X, { ex: 0, rz: 0 }, { ex: 1, rz: -24, duration: .16, ease: "power2.inOut" }, .17)
-  .fromTo(xpTags, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .04, stagger: .05, ease: "power2.out" }, .3)
-  // 2) les bidons sortent de leurs cases, un par un, en faisant le tour du cadre, puis y retournent
-  .fromTo(X, { cans: 0 }, { cans: 1, duration: .16 }, .4)
-  .fromTo(X, { back: 0 }, { back: 1, duration: .16 }, .5)
-  // 3) l'ensemble tourne lentement, comme sur un plateau
-  .to(X, { rz: 16, duration: .22, ease: "sine.inOut" }, .5)
-  .to(xpTags, { opacity: 0, x: 20, duration: .03, stagger: .01 }, .7)
-  // 4) tout se remonte : on retrouve l'œuvre exacte
-  .to(X, { ex: 0, rz: 0, duration: .14, ease: "power2.inOut" }, .74)
+  // 1) l'œuvre se couche : elle devient la page d'un livre ouvert, toutes les couches à plat
+  .fromTo(X, { b: 0, g: 0, u0: 1, u1: 1, u2: 1 }, { b: 1, g: 1, u0: 0, u1: 0, u2: 0, duration: .12, ease: "power2.inOut" }, .16)
+  // 2) on tourne la page : les découpes se dressent une à une, avec un petit rebond de papier
+  .to(X, { u0: 1, ...pop }, .3)
+  .to(X, { u1: 1, ...pop }, .37)
+  .to(X, { u2: 1, ...pop }, .44)
+  .fromTo(xpTags, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .04, stagger: .07, ease: "power2.out" }, .33)
+  // 3) les bidons sortent de leurs cases en vague, pendant que le livre tourne doucement
+  .fromTo(X, { cans: 0 }, { cans: 1, duration: .14 }, .52)
+  .fromTo(X, { back: 0 }, { back: 1, duration: .14 }, .6)
+  .fromTo(X, { ry: 0 }, { ry: -22, duration: .14, ease: "sine.inOut" }, .3)
+  .to(X, { ry: 18, duration: .2, ease: "sine.inOut" }, .48)
+  .to(xpTags, { opacity: 0, x: 20, duration: .03, stagger: .01 }, .72)
+  // 4) on se place face à la page : les découpes s'alignent et on retrouve l'œuvre exacte
+  .to(X, { b: 0, g: 0, ry: 0, duration: .14, ease: "power2.inOut" }, .74)
   .fromTo(".xp__q", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .05, ease: "power2.out" }, .86)
   .to(".ana__photo, .ana__head, .xp__q", { opacity: 0, y: -30, duration: .04 }, .95);
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */

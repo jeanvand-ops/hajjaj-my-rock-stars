@@ -382,7 +382,20 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
   .xp__tag { left: 1rem !important; right: 1rem; width: auto; top: auto !important; font-size: .72rem; padding: .55rem .75rem .6rem; }
   .xp__tag span { margin-bottom: .2rem; }
-  .xp__tag:nth-child(1) { bottom: calc(1.2rem + 2 * 4.6rem); }
-  .xp__tag:nth-child(2) { bottom: calc(1.2rem + 4.6rem); }
-  .xp__tag:nth-child(3) { bottom: 1.2rem; }
+  .xp__tag:nth-child(1) { bottom: calc(2.8rem + 2 * 4.6rem); }
+  .xp__tag:nth-child(2) { bottom: calc(2.8rem + 4.6rem); }
+  .xp__tag:nth-child(3) { bottom: 2.8rem; }
 }
+
+/* 03 · Keziah, le livre pop-up : l'œuvre se couche comme une page, puis décor, modèle et cadre se dressent un par un. */
+.xp__l { transform-origin: 50% 100%; backface-visibility: visible; }
+.xp__decor, .xp__model { top: 11.57%; height: 88.43%; }
+.xp__decor > img, .xp__model > img { height: 87.07%; }
+.xp__tab { position: absolute; left: 0; right: 0; bottom: 0; height: 12.93%; background: linear-gradient(#efe6d6, #e4d7c2); opacity: var(--tab, 0); }
+.xp__model .xp__tab { left: 30%; right: 30%; background: linear-gradient(#f3ead9, #e2d4bd); box-shadow: 0 0 0 1px rgba(90,60,30,.12) inset; }
+.xp__page { position: absolute; left: -22%; width: 144%; top: 100%; height: var(--pd, 140%); transform-origin: 50% 0; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 30%, #fbf6ec, #eadfcb 70%, #ddcfb6);
+  box-shadow: 0 40px 90px rgba(40,20,10,.35); opacity: var(--pg, 0); }
+.xp__page::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, rgba(80,50,25,.25) 15%, rgba(80,50,25,.25) 85%, transparent); }
+.xp__sh { position: absolute; background: rgba(40,18,8,.55); filter: blur(14px); border-radius: 40%; opacity: 0; }
+.xp__decor > img, .xp__frame > img { box-shadow: none !important; }
