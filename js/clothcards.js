@@ -1,7 +1,7 @@
 /* 03 · Les rock stars : chaque cartel est un petit tissu crème, son texte est tissé dedans (dessiné dans la texture),
    si bien qu'il ondule et se froisse avec la toile quand le cartel arrive, repart, ou quand la souris passe dessus. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v75";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v76";
 
 const sec = document.getElementById("galerie"), pin = sec.querySelector(".pin");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -164,7 +164,7 @@ function apply(o, L0, L1, out, k) {
 
 // une brise légère : le tissu n'est jamais tout à fait plat, il respire
 let T = 0;
-const breeze = (x, y, t) => reduce ? 0 : .07 * Math.sin(x * .9 + t * 1.1) * Math.sin(y * .7 - t * .8) + .035 * Math.sin(x * 2.1 - y * 1.3 + t * 1.7);
+const breeze = (x, y, t) => reduce ? 0 : .045 * Math.sin(x * .9 + t * 1.1) * Math.sin(y * .7 - t * .8) + .02 * Math.sin(x * 2.1 - y * 1.3 + t * 1.7);
 const clock = new THREE.Clock(); let any0 = false;
 renderer.setAnimationLoop(() => {
   const r = sec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { clock.getDelta(); return; }
@@ -175,8 +175,7 @@ renderer.setAnimationLoop(() => {
   let any = dirty > 0; dirty = Math.max(0, dirty - 1);
   for (const C of cards) {
     const c = W[C.i];
-    // arrivée par la droite, la toile se pose ; départ vers le haut à droite, emportée par l'air
-    const s = cl01((p - (c - .08)) / .075), o = cl01((p - (c + .038)) / .05);
+    const s = cl01((p - (c - .07)) / .045), o = cl01((p - (c + .04)) / .035);
     const changed = Math.abs(s - C.s) > 1e-4 || Math.abs(o - C.o) > 1e-4;
     C.s = s; C.o = o;
     const vis = s > 0 && o < 1;
@@ -187,21 +186,17 @@ renderer.setAnimationLoop(() => {
     if (Math.abs(Wt - C.cl.W) > .01 || Math.abs(Ht - C.cl.H) > .01) { C.cl.resize(Wt, Ht); C.u.uThreads.value.set(Wt * 17, Ht * 17); }
     const x = ((fr.left + fr.width / 2 - cr.left) / cr.width - .5) * wc.w, y = -((fr.top + fr.height / 2 - cr.top) / cr.height - .5) * wc.h;
     const to = { x, y, z: ZC, rz: 0, ry: 0 };
-    // le cartel entre par le bord droit de l'écran et ressort par le haut : on ne le voit jamais apparaître sur place
-    const offX = wc.w / 2 + Wt * .75 + .6;
-    // entrée et sortie par la droite, à la même hauteur : le cartel ne croise jamais la citation
-    const from = { x: offX, y: y - wc.h * .03, z: ZC - .3, rz: -.05, ry: .12 };
-    const exit = { x: offX, y: y + wc.h * .03, z: ZC - .3, rz: .05, ry: .12 };
-    // visible : la brise anime toujours la toile
+    // entrée et sortie sobres : un court glissement avec un fondu, la toile reste posée (seule la brise l'anime)
+    const qi = ease(s), qo = ease(o);
+    const dx = (1 - qi) * 1.1 - qo * .8;
+    const pose = { x: x + dx, y, z: ZC, rz: 0, ry: 0 };
     for (let rep = 0; rep < (TS > 1 ? 4 : 1); rep++) C.cl.step(dt, (j, out) => {
-      const lg = C.cl.lag[j] * .1;   // presque d'un bloc : une ondulation légère, jamais un pli
-      const qi = ease(cl01((s - lg) / .9)), qo = ease(cl01((o - lg) / .9));
-      apply(qo > 0 ? mix(to, exit, qo) : mix(from, to, qi), C.cl.L[j * 2], C.cl.L[j * 2 + 1], out, j * 3);
+      apply(pose, C.cl.L[j * 2], C.cl.L[j * 2 + 1], out, j * 3);
       out[j * 3 + 2] += breeze(C.cl.L[j * 2], C.cl.L[j * 2 + 1], T + C.i * 1.7);
     }, cur.obj === C ? Wd : null);
+    C.u.uAlpha.value = qi * (1 - qo);
     C.proxy.position.set(x, y, ZC); C.proxy.scale.set(Wt, Ht, 1); C.proxy.updateMatrixWorld();
-    C.u.uAlpha.value = 1;
-    C.sh.material.opacity = .24 * Math.min(1, s * 2) * (1 - o);
+    C.sh.material.opacity = .24 * qi * (1 - qo);
     any = true;
   }
   if (!any && !any0) return;
