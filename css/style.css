@@ -434,12 +434,19 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
   .kc__rows div { padding: .45rem 0; font-size: .64rem; }
 }
 
-/* la fiche est dessinée en toile dans le WebGL : le panneau HTML ne garde que le texte */
-.kc-gl .kc__panel { background: transparent; box-shadow: none; pointer-events: none; }
+/* la fiche est dessinée en toile dans le WebGL : le panneau HTML ne garde que le texte, placé par carousel.js */
+.kc-gl .kc__panel { background: transparent; box-shadow: none; pointer-events: none; right: auto; transform: translateY(-50%);
+  transition: opacity .45s ease, visibility 0s .45s; }
+.kc-gl .kc__panel.is-open { visibility: visible; opacity: 0; transform: translateY(-50%); transition: opacity .45s ease, visibility 0s; }
+.kc-gl .kc__panel.is-open.is-shown { opacity: 1; }
 .kc-gl .kc__panel .kc__close { pointer-events: auto; }
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .kc-gl .kc__panel, .kc-gl .kc__panel.is-open { transform: none; }
   .kc__hint { bottom: 4.2rem; max-width: 80vw; }
   /* fiche ouverte sur mobile : l'affiche prend la place du titre */
   #anatomie .ana__head { transition: visibility 0s .3s; }
   #anatomie.kc-open .ana__head { visibility: hidden; transition: none; }
 }
+/* fiche ouverte : le titre de section s'efface, l'affiche et sa fiche occupent la scène */
+#anatomie .ana__head { transition: opacity .4s ease, visibility 0s .4s; }
+#anatomie.kc-open .ana__head { opacity: 0 !important; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
