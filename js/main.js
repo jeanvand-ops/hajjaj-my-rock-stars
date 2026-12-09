@@ -19,7 +19,7 @@ const goto = (y, d) => lenis ? lenis.scrollTo(y, { duration: d || 2 }) : window.
 /* ---------- L'état du tissu, calculé au scroll ---------- */
 // seq : la suite des étoffes portées par le tissu principal
 const SEQ = ["safran", "bleu", "keziah", "billie", "amadou", "souad", "alicia", "caravane", "gnawa", "safran"];
-const DEF = { raw: 0, join: 0, gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
+const DEF = { join: 0, gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
 const dusk = document.querySelector(".dusk");
 const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
@@ -27,17 +27,11 @@ const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
   ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1 }],
   ["#accroche", .06, { hero: 1, rot: 1, dark: 1, gx: 0 }],
-  // le récit : l'étoffe redevient fil brut écru (« Tout commence par un tissu »), puis se tisse, se teint…
-  ["#accroche", .16, { raw: 0 }],
-  ["#accroche", .3,  { hero: 0, dark: 0, amp: 1, raw: 1 }],
-  ["#accroche", .44, { raw: 1 }],
+  ["#accroche", .3,  { hero: 0, dark: 0, amp: 1 }],
   ["#accroche", .55, { gx: 6, rot: 0, lift: .6 }],
-  ["#accroche", .64, { raw: .5 }],
-  ["#accroche", .82, { raw: .24 }],
   // manifeste : nouveau motif et nouvelle couleur (wax bleu et vert)
-  // … et au détournement, le motif s'imprime
-  ["#manifeste", .2, { gx: 6, tex: 0, lift: .6, raw: .24 }],
-  ["#manifeste", .45,{ tex: 1, amp: 1.15, lift: 0, raw: 0 }],
+  ["#manifeste", .2, { gx: 6, tex: 0, lift: .6 }],
+  ["#manifeste", .45,{ tex: 1, amp: 1.15, lift: 0 }],
   ["#manifeste", .75,{ gx: 6, tear: 0, tex: 1 }],
   // manifeste → anatomie : l'étoffe revient doucement au centre, puis se déchire lentement en trois bandes
   ["#manifeste", 1,  { gx: 0, amp: 1, tex: 1.6 }],
@@ -57,7 +51,7 @@ const KEYS = [
 ];
 // vitesses d'amorti : la couleur et le déplacement latéral glissent plus lentement
 const FAST = /[?&]fast/.test(location.search) ? 10 : 1;   // pour les captures de test uniquement
-const RATE = { raw: 1.1, tex: 1.8, gx: 1.1, lift: 1.3, rot: 1.1, tear: .8, hero: 2.2, dark: 2, amp: 2, beat: 4 };
+const RATE = { tex: 1.8, gx: 1.1, lift: 1.3, rot: 1.1, tear: .8, hero: 2.2, dark: 2, amp: 2, beat: 4 };
 let K = [];
 function buildKeys() {
   const vh = innerHeight;
