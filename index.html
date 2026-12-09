@@ -7,9 +7,9 @@
   <meta name="description" content="Hassan Hajjaj, My Rock Stars : un grand salon marocain pop, près de 40 photographies et une création sonore d'Acid Arab au Musée de la musique, du 22 septembre 2026 au 25 avril 2027. Projet étudiant LISAA, usage pédagogique.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lenis.css?v=v67">
-  <link rel="stylesheet" href="css/style.css?v=v67">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500&family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lenis.css?v=v68">
+  <link rel="stylesheet" href="css/style.css?v=v68">
 </head>
 <body>
   <div class="dusk" aria-hidden="true"></div>
@@ -22,7 +22,7 @@
     <nav class="hdr__nav" aria-label="Scènes">
       <a href="#accroche" data-n="1">01 <span>Le tissu</span></a>
       <a href="#manifeste" data-n="2">02 <span>Détournement</span></a>
-      <a href="#anatomie" data-n="3">03 <span>La séance</span></a>
+      <a href="#galerie" data-n="3">03 <span>La séance</span></a>
       <a href="#acid-arab" data-n="4">04 <span>Pulsation</span></a>
       <a href="#billets" data-n="5">05 <span>Le salon</span></a>
     </nav>
@@ -54,7 +54,6 @@
         </div>
         <div class="say s1a"><p class="label">01 — le tissu</p><p class="big">Tout commence par un <em>tissu</em>.</p></div>
         <div class="say s1b"><p class="big">De Larache à Londres, il le coupe, le coud, puis le <em>photographie</em>.</p></div>
-        <div class="say s1c"><p class="big">Jusqu'à en faire près de 40 portraits de ses <em>rock stars</em>.</p></div>
       </div>
     </section>
 
@@ -69,33 +68,6 @@
           <p class="lead m4">Le tissu devient sa signature. Photographie, mode, design : une même étoffe.</p>
         </div>
         <p class="tag m5">Wax bleu et vert : motif dessiné pour ce site.</p>
-      </div>
-    </section>
-
-    <!-- ====== 03 · ANATOMIE D'UN PORTRAIT (séquence interactive) ====== -->
-    <section class="scene s3" id="anatomie" data-n="3">
-      <div class="pin">
-        <div class="ana__head"><p class="label">03 — la séance</p><h2>Anatomie d'un portrait</h2></div>
-        <canvas class="kc__gl" aria-hidden="true"></canvas>
-        <p class="kc__hint">Faites glisser · cliquez sur une affiche</p>
-        <ol class="kc__list sr" aria-label="Cinq portraits, cinq chapitres">
-          <li><button type="button" data-i="0">Le modèle : Keziah Jones</button></li>
-          <li><button type="button" data-i="1">Le décor : Maïa Barouh</button></li>
-          <li><button type="button" data-i="2">Le cadre : Lee Scratch Perry</button></li>
-          <li><button type="button" data-i="3">Le stylisme : Rachid Taha</button></li>
-          <li><button type="button" data-i="4">La séance : Tierra Whack</button></li>
-        </ol>
-        <article class="kc__panel" aria-live="polite">
-          <header><span class="kc__no">N° 01</span><span class="kc__ch">Le modèle</span></header>
-          <h3 class="kc__name">Keziah Jones</h3>
-          <p class="kc__txt"></p>
-          <dl class="kc__rows">
-            <div><dt>Œuvre</dt><dd class="kc__work"></dd></div>
-            <div><dt>Année</dt><dd class="kc__year"></dd></div>
-            <div><dt>Série</dt><dd>My Rock Stars</dd></div>
-          </dl>
-          <button type="button" class="kc__close">Fermer</button>
-        </article>
       </div>
     </section>
 
@@ -184,11 +156,11 @@
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/main.js?v=v67"></script>
-  <script src="js/charms.js?v=v67"></script>
+  <script src="js/main.js?v=v68"></script>
+  <script src="js/charms.js?v=v68"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
-  <script type="module" src="js/fabric.js?v=v67"></script>
-  <script type="module" src="js/carousel.js?v=v67"></script>
+  <script type="module" src="js/fabric.js?v=v68"></script>
+  <script type="module" src="js/clothcards.js?v=v68"></script>
   <script>
     // Repli : si la 3D ne démarre pas (WebGL absent, script bloqué), on montre une image fixe du tissu
     setTimeout(function () { if (!document.body.classList.contains("gl-ready")) document.body.classList.add("no-gl"); }, 4500);

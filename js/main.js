@@ -22,7 +22,7 @@ const SEQ = ["safran", "bleu", "keziah", "billie", "amadou", "souad", "alicia", 
 const DEF = { join: 0, gx: 0, gy: 0, amp: 1, lift: 0, hero: 1, rot: 1, dark: 1, wrap: 0, tear: 0, tex: 0, beat: 0 };
 window.G = { ...DEF, seq: SEQ, scroll: 0, speed: 0 };
 const dusk = document.querySelector(".dusk");
-const W = [.1, .3, .5, .7, .9];                       // centre de chaque œuvre dans la galerie
+const W = [.16, .33, .5, .67, .84];                       // centre de chaque œuvre dans la galerie
 const KEYS = [
   // accroche : le tissu traverse le mot HAJJAJ, sur fond nuit ; puis il glisse lentement à droite pendant que la lumière monte
   ["#accroche", 0,   { gx: 0, lift: -.4, hero: 1, rot: 1, dark: 1, tex: 0, amp: 1 }],
@@ -33,12 +33,10 @@ const KEYS = [
   ["#manifeste", .2, { gx: 6, tex: 0, lift: .6 }],
   ["#manifeste", .45,{ tex: 1, amp: 1.15, lift: 0 }],
   ["#manifeste", .75,{ gx: 6, tear: 0, tex: 1 }],
-  // manifeste → anatomie : l'étoffe revient doucement au centre, puis se déchire lentement en trois bandes
+  // manifeste → galerie : l'étoffe revient doucement au centre, puis se déchire lentement en trois bandes
   ["#manifeste", 1,  { gx: 0, amp: 1, tex: 1.6 }],
-  ["#anatomie", .02, { tear: 0, tex: 2 }],
-  ["#anatomie", .28, { tear: 1 }],
-  ["#anatomie", 1,   { tear: 1 }],
-  ["#galerie", 0,    { tex: 2 }],
+  ["#galerie", 0,    { tear: 0, tex: 2 }],
+  ["#galerie", .1,   { tear: 1 }],
   ...W.flatMap((c, i) => [["#galerie", c - .03, { tex: 3 + i }], ["#galerie", c + .03, { tex: 3 + i }]]),
   ["#galerie", 1,    { tex: 7, tear: 1, join: 0 }],
   ["#acid-arab", .03,{ tear: 1, tex: 7, gx: 0, beat: 0, join: 1 }],
@@ -113,8 +111,7 @@ gsap.from(".hdr, .meter", { opacity: 0, duration: 1.2, delay: 1.2 });
 const t1 = tl("#accroche");
 t1.to(".hero", { opacity: 0, y: -60, duration: .12 }, .04);
 show(t1, ".s1a", .24); hide(t1, ".s1a", .42);
-show(t1, ".s1b", .48); hide(t1, ".s1b", .66);
-show(t1, ".s1c", .72); hide(t1, ".s1c", .92);
+show(t1, ".s1b", .5); hide(t1, ".s1b", .78);
 
 /* ---------- 02 · Manifeste ---------- */
 const t2 = tl("#manifeste");
@@ -124,15 +121,8 @@ t2.fromTo(".m5", { opacity: 0 }, { opacity: 1, duration: .05 }, .5);
 show(t2, ".m4", .58);
 t2.to(".s2 .col > *", { opacity: 0, y: -30, duration: .08, stagger: .01 }, .84).to(".m5", { opacity: 0, duration: .05 }, .84);
 
-/* ---------- 03 · Anatomie d'un portrait ---------- */
-// cinq affiches en tissu (js/carousel.js) : le scroll les fait défiler, un clic ouvre leur chapitre
-const t3 = tl("#anatomie", { onUpdate(self) { if (window.__kc) window.__kc.progress(self.progress); } });
-show(t3, ".ana__head", .06);
-t3.fromTo(".kc__gl", { opacity: 0 }, { opacity: 1, duration: .08 }, .06)
-  .fromTo(".kc__hint", { opacity: 0 }, { opacity: 1, duration: .04 }, .12)
-  .to(".kc__gl, .ana__head, .kc__hint", { opacity: 0, y: -30, duration: .04 }, .95);
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
-const t3b = tl("#galerie");
+const t3b = tl("#galerie"); window.__t3b = t3b;   // les cartels en tissu (js/clothcards.js) suivent cette timeline
 show(t3b, ".gal__label", .02, .03, 10); show(t3b, ".gal__q", .03, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
@@ -143,12 +133,8 @@ gsap.utils.toArray(".work").forEach((w, i) => {
   t3b.fromTo(w, { opacity: 0 }, { opacity: 1, duration: .012 }, c - .085)
     .fromTo(pic, { yPercent: 115, xPercent: -18, rotation: -26, rotationX: 48, transformPerspective: 1400, transformOrigin: "50% 100%" },
       { yPercent: 0, xPercent: 0, rotation: 0, rotationX: 0, duration: .075, ease: "power2.out" }, c - .085)
-    .fromTo(pic, { "--sh": 0 }, { "--sh": 1, duration: .03 }, c - .06)
-    .fromTo(cap, { x: 160, y: 30, rotation: 9, rotationY: -40, transformPerspective: 1000, opacity: 0 },
-      { x: 0, y: 0, rotation: 0, rotationY: 0, opacity: 1, duration: .045, ease: "power3.out" }, c - .07)
-    .fromTo(bits, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .02, stagger: .006, ease: "power2.out" }, c - .055);
+    .fromTo(pic, { "--sh": 0 }, { "--sh": 1, duration: .03 }, c - .06);
   t3b.to(pic, { yPercent: -125, xPercent: 16, rotation: 24, rotationX: -42, transformOrigin: "50% 0%", duration: .05, ease: "power2.inOut" }, c + .045)
-    .to(cap, { x: 120, rotation: 6, opacity: 0, duration: .03, ease: "power2.in" }, c + .045)
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
 t3b.fromTo(".gal__cta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .04 }, .12).to(".gal__cta", { opacity: 0, duration: .03 }, .96)

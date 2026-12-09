@@ -148,7 +148,7 @@ img.is-sliced { opacity: 0; }
 .ana__hint { position: absolute; right: 2rem; bottom: 1.6rem; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: 0; }
 
 /* 03 · galerie */
-.s3b { height: 1150vh; }
+.s3b { height: 1300vh; }
 .gal__label { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh); color: var(--ink); z-index: 3; opacity: 0; }
 .works { position: absolute; inset: 0; }
 .work { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; padding-top: var(--hdr); opacity: 0; pointer-events: none; }
@@ -450,3 +450,14 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 /* fiche ouverte : le titre de section s'efface, l'affiche et sa fiche occupent la scène */
 #anatomie .ana__head { transition: opacity .4s ease, visibility 0s .4s; }
 #anatomie.kc-open .ana__head { opacity: 0 !important; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+
+/* 03 · cartels en tissu (js/clothcards.js) : la toile WebGL porte le texte ; la figcaption reste pour la mise en page et les lecteurs d'écran */
+.gal__gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.gal-gl .work figcaption { visibility: hidden; background: none; backdrop-filter: none; box-shadow: none; padding: 0; overflow: hidden; flex: none; }
+/* la citation, écrite à la main sur le fond, sans encart */
+.gal__q { background: none !important; box-shadow: none !important; backdrop-filter: none !important; padding: 0 !important;
+  font-family: "Caveat", cursive; font-weight: 500; font-size: clamp(1.6rem, 2.2vw, 2.4rem); line-height: 1.05; color: var(--ink);
+  rotate: -3deg; transform-origin: 0 0; width: min(30vw, 430px); }
+.gal__q cite { font-family: "Caveat", cursive; font-size: .7em; letter-spacing: 0; text-transform: none; color: var(--muted); margin-top: .4rem; text-align: right; }
+.gal__q cite::before { content: "— "; }
+@media (max-width: 860px), (max-aspect-ratio: 4/5) { .gal-gl .work img { height: 46vh; } .gal-gl .work { gap: .8rem; } }
