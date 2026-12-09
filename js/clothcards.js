@@ -1,7 +1,7 @@
 /* 03 · Les rock stars : chaque cartel est un petit tissu crème, son texte est tissé dedans (dessiné dans la texture),
    si bien qu'il ondule et se froisse avec la toile quand le cartel arrive, repart, ou quand la souris passe dessus. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v68";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v69";
 
 const sec = document.getElementById("galerie"), pin = sec.querySelector(".pin");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -10,10 +10,10 @@ const TS = /[?&]fast/.test(location.search) ? 8 : 1;
 
 // les chapitres de la séance, un par œuvre
 const CH = [
-  { ch: "Le modèle", txt: "Ses modèles sont des musiciens devenus, pour la plupart, des amis. « Quand je fais le portrait du chanteur Keziah Jones, c'est tout à la fois Paris et le Nigeria en une seule photo. »" },
-  { ch: "Le décor", txt: "Inspiré par les photographes maliens Malick Sidibé et Seydou Keïta, il fait poser ses modèles devant des décors colorés : nattes tissées, tissus imprimés, motifs qui se répondent jusqu'au sol." },
-  { ch: "Le cadre", txt: "Sa signature : des objets accumulés en guise de cadre. La répétition des boîtes et des emballages colorés rappelle le zellige marocain et les Campbell's Soup d'Andy Warhol." },
-  { ch: "Le stylisme", txt: "Il habille lui-même ses modèles : vêtements faits sur mesure, mais aussi lunettes, chaussettes, chapeaux et autres accessoires. C'est Rachid Taha qui l'a surnommé « Andy Wahloo »." },
+  { ch: "Le modèle", txt: "Ses modèles sont des musiciens devenus, pour la plupart, des amis. Des icônes mondiales comme Billie Eilish aux musiciens des rues : un panthéon sans hiérarchie." },
+  { ch: "Le décor", txt: "« Un de mes shootings préférés, c'est celui que j'ai fait avec Amadou et Mariam. » Inspiré des studios photo maliens, il fait poser ses modèles devant des décors colorés : nattes tissées, tissus imprimés." },
+  { ch: "Le cadre", txt: "Sa signature : des objets accumulés en guise de cadre. Autour de Souad Massi, la répétition des boîtes et des emballages colorés rappelle le zellige marocain et le pop art." },
+  { ch: "Le stylisme", txt: "Il habille lui-même ses modèles. Pour Alicia Keys et Swizz Beatz comme pour les autres : vêtements faits sur mesure, mais aussi lunettes, chaussettes, chapeaux et accessoires." },
   { ch: "La séance", txt: "Des séances souvent en lumière naturelle, toujours en musique. « Je mets un morceau et je photographie en rythme. C'est presque comme si je dansais avec l'appareil photo et avec le modèle. »" }
 ];
 const W = [.16, .33, .5, .67, .84];
