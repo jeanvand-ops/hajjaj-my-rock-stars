@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v74";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v75";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -141,9 +141,10 @@ function apply(o, L0, L1, out, k) {
 
 let T = 0;
 const breeze = (x, y, t) => reduce ? 0 : .08 * Math.sin(x * .7 + t * 1.0) * Math.sin(y * .8 - t * .75) + .035 * Math.sin(x * 1.9 - y * 1.2 + t * 1.6);
-const clock = new THREE.Clock(); let lastS = -1;
+const clock = new THREE.Clock(); let lastS = -1, drawn = false;
 renderer.setAnimationLoop(() => {
-  const r = sec.getBoundingClientRect(); if (!ready || r.bottom < 0 || r.top > innerHeight) { clock.getDelta(); return; }
+  const r = sec.getBoundingClientRect();
+  if (!ready || r.bottom < 0 || r.top > innerHeight) { clock.getDelta(); if (drawn) { renderer.clear(); drawn = false; } return; }
   const dt = Math.min(clock.getDelta(), 1 / 30); T += dt;
   // l'encart arrive en se dépliant pendant que la section monte dans l'écran
   const s = reduce ? 1 : cl01((innerHeight * .92 - el.getBoundingClientRect().top) / (innerHeight * .55));
@@ -166,5 +167,5 @@ renderer.setAnimationLoop(() => {
   // ombre portée plus marquée, décalée vers le bas : l'encart se détache du fond
   sh.position.set(x + .12, y - .35, ZC - .3); sh.scale.set(Wt * 1.72 + .6, Ht * 1.72 + .6, 1); sh.material.opacity = .5 * s;
   mesh.visible = sh.visible = s > 0;
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); drawn = true;
 });
