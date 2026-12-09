@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v72";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v73";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -163,7 +163,8 @@ renderer.setAnimationLoop(() => {
     out[j * 3 + 2] += breeze(cl.L[j * 2], cl.L[j * 2 + 1], T);
   }, W);
   proxy.position.set(x, y, ZC); proxy.scale.set(Wt, Ht, 1); proxy.updateMatrixWorld();
-  sh.position.set(x + .3, y - .55, ZC - .3); sh.scale.set(Wt * 1.2, Ht * 1.18, 1); sh.material.opacity = .22 * s;
+  // ombre portée plus marquée, décalée vers le bas : l'encart se détache du fond
+  sh.position.set(x + .12, y - .35, ZC - .3); sh.scale.set(Wt * 1.72 + .6, Ht * 1.72 + .6, 1); sh.material.opacity = .5 * s;
   mesh.visible = sh.visible = s > 0;
   renderer.render(scene, camera);
 });
