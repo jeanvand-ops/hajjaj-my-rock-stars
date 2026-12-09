@@ -54,7 +54,7 @@ export class Cloth {
       x[k * 3] += px * carry; x[k * 3 + 1] += py * carry; x[k * 3 + 2] += pz * carry;
       xp[k * 3] += px * carry; xp[k * 3 + 1] += py * carry; xp[k * 3 + 2] += pz * carry;
     }
-    const ks = 55 * dt * dt, air = 1 - Math.exp(-6 * dt), damp = Math.exp(-3.2 * dt);
+    const ks = (this.k || 55) * dt * dt, air = 1 - Math.exp(-6 * dt), damp = Math.exp(-3.2 * dt);
     let e = 0;
     for (let k = 0; k < n; k++) {
       const a = k * 3;
@@ -139,7 +139,9 @@ uniform sampler2D uMap; uniform float uSolid, uDim, uAlpha; uniform vec2 uThread
 in vec2 vUv; in vec3 vN; in vec3 vW;
 void main() {
   vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
-  vec3 alb = uSolid > .5 ? uTint : texture(uMap, vUv).rgb;
+  vec4 tx = texture(uMap, vUv);
+  vec3 alb = uSolid > .5 ? uTint : tx.rgb;
+  float ta = uSolid > .5 ? 1. : tx.a;
   if (!gl_FrontFacing) { N = -N; alb = vec3(.86, .81, .73); }             // l'envers : une toile écrue
   // trame : fils fins, effacés quand ils deviennent plus petits qu'un pixel
   vec2 w = vUv * uThreads; vec2 fw = fwidth(w);
@@ -155,7 +157,7 @@ void main() {
   // creux des plis un peu plus sombres
   c *= .9 + .1 * smoothstep(-.2, .6, ndl);
   c = mix(c, vec3(.93, .89, .83), uDim);
-  gl_FragColor = vec4(c, uAlpha);
+  gl_FragColor = vec4(c, uAlpha * ta);
   #include <colorspace_fragment>
 }`;
 

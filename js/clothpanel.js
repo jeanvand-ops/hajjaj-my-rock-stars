@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v71";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v72";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -25,7 +25,8 @@ function paint() {
   const box = el.getBoundingClientRect(), g = cv.getContext("2d");
   cv.width = Math.round(box.width * R); cv.height = Math.round(box.height * R);
   g.setTransform(R, 0, 0, R, 0, 0);
-  g.fillStyle = "#f8f1e6"; g.fillRect(0, 0, box.width, box.height);
+  // fond légèrement translucide : on devine le grand tissu quand il passe derrière
+  g.clearRect(0, 0, box.width, box.height); g.fillStyle = "rgba(248,241,230,.8)"; g.fillRect(0, 0, box.width, box.height);
   // fonds et filets (boutons, séparateurs)
   for (const e of el.querySelectorAll("*")) {
     const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (!r.width) continue;
