@@ -5,7 +5,7 @@
    Dans l'accroche, elle passe devant et derrière le mot géant HAJJAJ.
    Tout l'état vient de window.G (calculé au scroll dans main.js). */
 import * as THREE from "three";
-import { FABRICS, threads, grain } from "./patterns.js?v=v63";
+import { FABRICS, threads, grain } from "./patterns.js?v=v64";
 
 const G = window.G;
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -46,7 +46,11 @@ scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a2c18, .2));
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 const TEX = {};
 for (const [k, f] of Object.entries(FABRICS)) {
-  const t = new THREE.CanvasTexture(f());
+  const cv = f(), t = new THREE.CanvasTexture(cv);
+  // couleur moyenne du motif : la « teinte unie » du tissu avant que le motif ne s'imprime
+  { const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); g.drawImage(cv, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    t.userData.avg = new THREE.Vector3(r / 64 / 255, gg / 64 / 255, b / 64 / 255); }
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(16, maxAniso);
   TEX[k] = t;
 }
@@ -204,7 +208,7 @@ const U = {
   uHX: { value: mobile ? new THREE.Vector3(-1.05, -1.0, -1.08) : new THREE.Vector3(-.52, -.46, -.56) },   // pente des bandes (radians)
   uHW: { value: mobile ? new THREE.Vector3(.3, .38, .26) : new THREE.Vector3(.13, .16, .11) },
   uHZ: { value: mobile ? new THREE.Vector3(.3, -.02, -.33) : new THREE.Vector3(-.02, -.3, -.6) },   // décalage perpendiculaire
-  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }
+  uTexA: { value: TEX.safran }, uTexB: { value: TEX.safran }, uGrain: { value: grn }, uEmb: { value: .7 }, uRaw: { value: 0 }, uAvgA: { value: new THREE.Vector3(1, .5, .1) }, uAvgB: { value: new THREE.Vector3(1, .5, .1) }
 };
 // trois lés cousus bord à bord : tant qu'ils sont réunis on ne voit qu'une étoffe ; ensuite ils se déchirent
 const SX = mobile ? 30 : 72, SY = mobile ? 360 : 720, parts = [];
@@ -248,7 +252,7 @@ mat.onBeforeCompile = (sh) => {
       vCav = (hl + hr - 2.0 * h0) * 42.0 * (1.0 - T);
       vNest = 0.; vHalo = 0.; vU = q.x; vUL = (q.x - (aStrip - 1.) / 3.) * 3.; vT = T; vS = q.y * uLen - uFlow; vWL = sel(uHW, 2. - aStrip) * uView.x; vV = q.y;`)
     .replace("#include <begin_vertex>", "vec3 transformed = P;");
-  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uTexA, uTexB, uGrain; uniform float uEmb, uWid, uTime, uRaw; uniform vec3 uAvgA, uAvgB;\nvarying vec2 vPat; varying float vMix, vCav, vU, vUL, vT, vS, vWL, vV, vNest, vHalo;\nfloat embH; vec2 embG;\nfloat embL(vec2 p) { return dot(mix(texture2D(uTexA, p, 1.5).rgb, texture2D(uTexB, p, 1.5).rgb, vMix), vec3(.3, .59, .11)); }\n" + sh.fragmentShader
     .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       // bords effilochés : des fils de trame qui dépassent, de longueurs inégales
       float dg = (.5 - abs(vU)) * uWid, dl = (.5 - abs(vUL)) * vWL;
@@ -275,9 +279,17 @@ mat.onBeforeCompile = (sh) => {
 `)
     .replace("#include <map_fragment>", `
       vec3 fab = mix(texture2D(uTexA, vPat).rgb, texture2D(uTexB, vPat).rgb, vMix);
-      embH = embL(vPat);
+      // le récit : motif → teinte unie (la moyenne du motif) → fil écru
+      float dPrint = smoothstep(0., .34, uRaw), dDye = smoothstep(.36, .72, uRaw);
+      vec3 dyed = mix(uAvgA, uAvgB, vMix) * 1.1;
+      // fil brut : écru, avec la trame et la chaîne bien visibles (fils inégaux, flammés)
+      vec2 wv = vNormalMapUv * 6.2832;
+      float weave = .5 + .5 * sin(wv.x) * sin(wv.y);
+      float slub = .5 + .5 * sin(vNormalMapUv.y * .37 + sin(vNormalMapUv.x * .21) * 3.);
+      vec3 ecru = vec3(.92, .86, .74) * (.78 + .28 * weave) * (.92 + .1 * slub);
+      fab = mix(fab, mix(dyed, ecru, dDye), dPrint);
       // pente du motif mesurée dans la texture elle-même (et non par paquets de 2×2 pixels) : relief net, sans effet « pixel »
-      embG = vec2(embL(vPat + vec2(.002, 0.)) - embH, embL(vPat + vec2(0., .002)) - embH) / .002;
+      embG = vec2(embL(vPat + vec2(.002, 0.)) - embH, embL(vPat + vec2(0., .002)) - embH) / .002 * (1. - dPrint);
       fab = pow(fab, vec3(2.2));
       float gr = texture2D(uGrain, vNormalMapUv).r;                  // grain des fils : creux plus sombres
       float cav = gl_FrontFacing ? vCav : -vCav;                     // creux des plis : nettement plus sombres
@@ -467,6 +479,8 @@ renderer.setAnimationLoop(() => {
   key.shadow.intensity = 1 - .5 * Math.min(1, G.tear);   // sur les bandes : des ombres légères, le tissu reste clair
   U.uHero.value = Math.max(0, Math.min(1, G.hero)); U.uCam.value.set(cloth.position.y, camera.position.z); U.uRot.value = cloth.rotation.z;
   const k = Math.max(0, G.tex), a = Math.floor(k), f = k - a;
+  U.uRaw.value = Math.max(0, Math.min(1, G.raw || 0));
+  U.uAvgA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]].userData.avg; U.uAvgB.value = TEX[G.seq[Math.min(a + 1, G.seq.length - 1)]].userData.avg;
   U.uTexA.value = TEX[G.seq[Math.min(a, G.seq.length - 1)]];
   U.uTexB.value = TEX[G.seq[Math.min(a + 1, G.seq.length - 1)]];
   U.uSweep.value = -1.6 + f * 3.2;
