@@ -143,9 +143,9 @@ void main() {
   if (!gl_FrontFacing) { N = -N; alb = vec3(.86, .81, .73); }             // l'envers : une toile écrue
   // trame : fils fins, effacés quand ils deviennent plus petits qu'un pixel
   vec2 w = vUv * uThreads; vec2 fw = fwidth(w);
-  float fade = clamp(1. - max(fw.x, fw.y) * 1.6, 0., 1.);
+  float fade = clamp(1. - max(fw.x, fw.y) * 1.3, 0., 1.);
   float warp = .5 + .5 * sin(w.x * 6.2832), weft = .5 + .5 * sin(w.y * 6.2832 + step(.5, fract(w.x * .5)) * 3.1416);
-  float weave = 1. - fade * (.07 * warp * weft + .035 * (1. - warp));
+  float weave = 1. - fade * (.15 * warp * weft + .07 * (1. - warp));
   vec3 L = normalize(vec3(-.4, .55, 1.));
   float ndl = dot(N, L), dif = clamp((ndl + .45) / 1.45, 0., 1.);       // diffus enveloppé : pas de reflet plastique
   float nv = max(dot(N, V), 0.);

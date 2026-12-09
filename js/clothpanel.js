@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v70";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v71";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -81,7 +81,7 @@ function prepare() {
     const cs = getComputedStyle(e);
     e.dataset.color = cs.color;
     if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") e.dataset.bg = cs.backgroundColor;
-    if (parseFloat(cs.borderTopWidth) > 0) e.dataset.bc = cs.borderTopColor;
+    if (parseFloat(cs.borderTopWidth) > 0 && !(parseFloat(cs.borderTopLeftRadius) > 0)) e.dataset.bc = cs.borderTopColor;
   }
   el.classList.add("is-cloth");
 }
@@ -138,25 +138,28 @@ function apply(o, L0, L1, out, k) {
   out[k] = o.x + x1 * cz - L1 * sz; out[k + 1] = o.y + x1 * sz + L1 * cz; out[k + 2] = o.z + z1;
 }
 
+let T = 0;
+const breeze = (x, y, t) => reduce ? 0 : .08 * Math.sin(x * .7 + t * 1.0) * Math.sin(y * .8 - t * .75) + .035 * Math.sin(x * 1.9 - y * 1.2 + t * 1.6);
 const clock = new THREE.Clock(); let lastS = -1;
 renderer.setAnimationLoop(() => {
   const r = sec.getBoundingClientRect(); if (!ready || r.bottom < 0 || r.top > innerHeight) { clock.getDelta(); return; }
-  const dt = Math.min(clock.getDelta(), 1 / 30);
+  const dt = Math.min(clock.getDelta(), 1 / 30); T += dt;
   // l'encart arrive en se dépliant pendant que la section monte dans l'écran
   const s = reduce ? 1 : cl01((innerHeight * .92 - el.getBoundingClientRect().top) / (innerHeight * .55));
   const changed = Math.abs(s - lastS) > 1e-4; lastS = s;
   const W = wind(dt);
-  if (!(dirty > 0 || changed || cl.awake > 0 || W)) return;
+  if (!(dirty > 0 || changed || cl.awake > 0 || W || s > 0)) return;
   dirty = Math.max(0, dirty - 1);
   const cr = canvas.getBoundingClientRect(), wc = world(), b = el.getBoundingClientRect();
   const Wt = b.width / cr.width * wc.w, Ht = b.height / cr.height * wc.h;
-  if (Math.abs(Wt - cl.W) > .01 || Math.abs(Ht - cl.H) > .01) { cl.resize(Wt, Ht); u.uThreads.value.set(Wt * 30, Ht * 30); }
+  if (Math.abs(Wt - cl.W) > .01 || Math.abs(Ht - cl.H) > .01) { cl.resize(Wt, Ht); u.uThreads.value.set(Wt * 17, Ht * 17); }
   const x = ((b.left + b.width / 2 - cr.left) / cr.width - .5) * wc.w, y = -((b.top + b.height / 2 - cr.top) / cr.height - .5) * wc.h;
   const to = { x, y, z: ZC, rz: 0, ry: 0 };
   const from = mobile ? { x, y: y - wc.h * .35, z: ZC - 1.5, rz: .08, ry: .2 } : { x: x + wc.w * .18, y: y - wc.h * .22, z: ZC - 2, rz: -.1, ry: .35 };
   for (let rep = 0; rep < (TS > 1 ? 4 : 1); rep++) cl.step(dt, (j, out) => {
     const q = ease(cl01((s - cl.lag[j] * .5) / .5));
     apply(mix(from, to, q), cl.L[j * 2], cl.L[j * 2 + 1], out, j * 3);
+    out[j * 3 + 2] += breeze(cl.L[j * 2], cl.L[j * 2 + 1], T);
   }, W);
   proxy.position.set(x, y, ZC); proxy.scale.set(Wt, Ht, 1); proxy.updateMatrixWorld();
   sh.position.set(x + .3, y - .55, ZC - .3); sh.scale.set(Wt * 1.2, Ht * 1.18, 1); sh.material.opacity = .22 * s;
