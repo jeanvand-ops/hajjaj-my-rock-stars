@@ -1,7 +1,7 @@
 /* 03 · Les rock stars : chaque cartel est un petit tissu crème, son texte est tissé dedans (dessiné dans la texture),
    si bien qu'il ondule et se froisse avec la toile quand le cartel arrive, repart, ou quand la souris passe dessus. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v69";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v70";
 
 const sec = document.getElementById("galerie"), pin = sec.querySelector(".pin");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -22,7 +22,7 @@ const canvas = document.createElement("canvas"); canvas.className = "gal__gl"; c
 pin.querySelector(".works").after(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(mobile ? 2 : 1.5, devicePixelRatio || 1));
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
 const scene = new THREE.Scene();
 const CAMZ = 20, FOV = 35, TANH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), ZC = 2.5;
 const camera = new THREE.PerspectiveCamera(FOV, 1, .1, 100); camera.position.set(0, 0, CAMZ);
@@ -173,7 +173,7 @@ renderer.setAnimationLoop(() => {
   for (const C of cards) {
     const c = W[C.i];
     // arrivée par la droite, la toile se pose ; départ vers le haut à droite, emportée par l'air
-    const s = cl01((p - (c - .072)) / .05), o = cl01((p - (c + .043)) / .035);
+    const s = cl01((p - (c - .08)) / .075), o = cl01((p - (c + .038)) / .05);
     const changed = Math.abs(s - C.s) > 1e-4 || Math.abs(o - C.o) > 1e-4;
     C.s = s; C.o = o;
     const vis = s > 0 && o < 1;
@@ -184,12 +184,12 @@ renderer.setAnimationLoop(() => {
     if (Math.abs(Wt - C.cl.W) > .01 || Math.abs(Ht - C.cl.H) > .01) { C.cl.resize(Wt, Ht); C.u.uThreads.value.set(Wt * 30, Ht * 30); }
     const x = ((fr.left + fr.width / 2 - cr.left) / cr.width - .5) * wc.w, y = -((fr.top + fr.height / 2 - cr.top) / cr.height - .5) * wc.h;
     const to = { x, y, z: ZC, rz: 0, ry: 0 };
-    const from = mobile ? { x: x + wc.w * .5, y: y - wc.h * .1, z: ZC - 1, rz: -.16, ry: .3 } : { x: x + wc.w * .3, y: y - wc.h * .12, z: ZC - 1.5, rz: -.2, ry: .4 };
-    const exit = mobile ? { x: x + wc.w * .5, y: y + wc.h * .2, z: ZC - 1, rz: .14, ry: .3 } : { x: x + wc.w * .3, y: y + wc.h * .3, z: ZC - 1, rz: .16, ry: .4 };
+    const from = mobile ? { x: x + wc.w * .5, y: y - wc.h * .1, z: ZC - 1, rz: -.16, ry: .3 } : { x: x + wc.w * .2, y: y - wc.h * .08, z: ZC - 1.2, rz: -.12, ry: .3 };
+    const exit = mobile ? { x: x + wc.w * .5, y: y + wc.h * .2, z: ZC - 1, rz: .14, ry: .3 } : { x: x + wc.w * .2, y: y + wc.h * .22, z: ZC - 1, rz: .1, ry: .3 };
     if (!(any || changed || C.cl.awake > 0 || (Wd && cur.obj === C))) continue;
     for (let rep = 0; rep < (TS > 1 ? 4 : 1); rep++) C.cl.step(dt, (j, out) => {
-      const lg = C.cl.lag[j] * .35;
-      const qi = ease(cl01((s - lg) / .65)), qo = ease(cl01((o - lg) / .65));
+      const lg = C.cl.lag[j] * .5;
+      const qi = ease(cl01((s - lg) / .5)), qo = ease(cl01((o - lg) / .5));
       apply(qo > 0 ? mix(to, exit, qo) : mix(from, to, qi), C.cl.L[j * 2], C.cl.L[j * 2 + 1], out, j * 3);
     }, cur.obj === C ? Wd : null);
     C.proxy.position.set(x, y, ZC); C.proxy.scale.set(Wt, Ht, 1); C.proxy.updateMatrixWorld();

@@ -111,7 +111,9 @@ gsap.from(".hdr, .meter", { opacity: 0, duration: 1.2, delay: 1.2 });
 const t1 = tl("#accroche");
 t1.to(".hero", { opacity: 0, y: -60, duration: .12 }, .04);
 show(t1, ".s1a", .24); hide(t1, ".s1a", .42);
-show(t1, ".s1b", .5); hide(t1, ".s1b", .78);
+show(t1, ".s1b", .5); hide(t1, ".s1b", .84);
+// trois images sous la phrase : lui, Larache, un portrait de ses débuts dans la série
+t1.fromTo(".s1b .pics figure", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: .05, stagger: .025, ease: "power2.out" }, .55);
 
 /* ---------- 02 · Manifeste ---------- */
 const t2 = tl("#manifeste");
@@ -123,7 +125,22 @@ t2.to(".s2 .col > *", { opacity: 0, y: -30, duration: .08, stagger: .01 }, .84).
 
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie"); window.__t3b = t3b;   // les cartels en tissu (js/clothcards.js) suivent cette timeline
-show(t3b, ".gal__label", .02, .03, 10); show(t3b, ".gal__q", .03, .03, 10);
+show(t3b, ".gal__label", .02, .03, 10);
+// la citation s'écrit à la main, lettre après lettre, pendant que le tissu se déchire
+{
+  const q = document.querySelector(".gal__q"), node = q.firstChild, txt = node.textContent;
+  const frag = document.createDocumentFragment();
+  txt.split(/( +)/).forEach((w) => {
+    if (/^ +$/.test(w)) { frag.append(w); return; }
+    const ws = document.createElement("span"); ws.className = "w";
+    for (const ch of w) { const c = document.createElement("span"); c.className = "ch"; c.textContent = ch; ws.append(c); }
+    frag.append(ws);
+  });
+  node.replaceWith(frag);
+  t3b.set(q, { opacity: 1 }, .02)
+    .fromTo(".gal__q .ch", { opacity: 0, x: -4 }, { opacity: 1, x: 0, duration: .004, stagger: .0011, ease: "power1.out" }, .025)
+    .fromTo(".gal__q cite", { opacity: 0 }, { opacity: 1, duration: .01 }, .13);
+}
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
   const bits = [...cap.children];
@@ -148,7 +165,6 @@ t4.fromTo(".a6", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: .08 }, .4)
   .to(".s4 .col > *, .a6", { opacity: 0, y: -30, duration: .06 }, .92);
 
 /* ---------- 05 · Infos pratiques ---------- */
-gsap.from(".info > *", { scrollTrigger: { trigger: ".s5", start: "top 75%", end: "top 25%", scrub: 1 }, y: 50, opacity: 0, stagger: .08 });
 
 /* ---------- Le son : la création d'Acid Arab, jamais en lecture automatique ---------- */
 const btn = document.getElementById("sound");
