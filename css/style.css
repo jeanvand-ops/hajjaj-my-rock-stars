@@ -399,3 +399,12 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 .xp__page::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, rgba(80,50,25,.25) 15%, rgba(80,50,25,.25) 85%, transparent); }
 .xp__sh { position: absolute; background: rgba(40,18,8,.55); filter: blur(14px); border-radius: 40%; opacity: 0; }
 .xp__decor > img, .xp__frame > img { box-shadow: none !important; }
+
+/* Récit « le tissu qui devient œuvre » */
+.gal__q { position: absolute; left: 2rem; top: calc(var(--hdr) + 3vh + 3.2rem); width: min(30vw, 420px); z-index: 3; opacity: 0; margin: 0;
+  background: var(--cream); color: var(--ink); padding: .8rem 1rem .9rem; font-size: clamp(.95rem, 1.15vw, 1.15rem); line-height: 1.3; box-shadow: 0 10px 30px rgba(40,20,10,.12); }
+.gal__q cite { display: block; margin-top: .45rem; font-style: normal; font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.info__lead { font-size: clamp(1.05rem, 1.4vw, 1.3rem); line-height: 1.35; margin: -1.2rem 0 2rem; max-width: 34em; }
+@media (max-width: 860px) { .gal__q { left: 1.2rem; right: 1.2rem; width: auto; font-size: .9rem; } }
+@media (min-width: 861px) { .gal__q { left: auto; right: 2rem; top: calc(var(--hdr) + 3vh); } }
+@media (max-width: 860px), (max-aspect-ratio: 4/5) { .gal__q { display: none; } }

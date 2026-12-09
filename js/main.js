@@ -270,7 +270,7 @@ t3.fromTo(".ana__photo", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .0
   .to(".ana__photo, .ana__head, .xp__q", { opacity: 0, y: -30, duration: .04 }, .95);
 /* ---------- 03 · Les rock stars, devant trois bandes de tissu déchirées ---------- */
 const t3b = tl("#galerie");
-show(t3b, ".gal__label", .02, .03, 10);
+show(t3b, ".gal__label", .02, .03, 10); show(t3b, ".gal__q", .03, .03, 10);
 gsap.utils.toArray(".work").forEach((w, i) => {
   const c = W[i], img = w.querySelector("img"), cap = w.querySelector("figcaption");
   const bits = [...cap.children];
@@ -289,7 +289,7 @@ gsap.utils.toArray(".work").forEach((w, i) => {
     .to(w, { opacity: 0, duration: .02 }, c + .065);
 });
 t3b.fromTo(".gal__cta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .04 }, .12).to(".gal__cta", { opacity: 0, duration: .03 }, .96)
-  .to(".gal__label", { opacity: 0, duration: .03 }, .96);
+  .to(".gal__label, .gal__q", { opacity: 0, duration: .03 }, .96);
 
 /* ---------- 04 · Rencontre sonore avec Acid Arab ---------- */
 const t4 = tl("#acid-arab");
