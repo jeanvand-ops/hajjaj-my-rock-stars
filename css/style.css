@@ -474,7 +474,7 @@ body.hdr-panel .hdr__cta:hover { background: var(--saffron); color: var(--cream)
 @media (max-width: 860px), (max-aspect-ratio: 4/5) { .s1b { max-width: none; } .s1b .pics { gap: .6rem; margin-top: 1rem; } .s1b .pics img { height: 22vw; } .s1b .pics figcaption { font-size: .52rem; letter-spacing: .1em; } }
 /* 05 · l'encart du salon est dessiné en tissu (js/clothpanel.js) ; le HTML reste cliquable, transparent */
 .s5 { position: relative; }
-.info__gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.info__gl { position: absolute; left: 0; top: -45vh; width: 100%; height: calc(100% + 45vh); z-index: 0; pointer-events: none; }   /* déborde vers le haut : l'ombre de l'encart n'est jamais coupée */
 .info { position: relative; z-index: 1; }
 .info.is-cloth { background: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 .info.is-cloth, .info.is-cloth * { color: transparent !important; background-color: transparent !important; border-color: transparent !important; text-shadow: none !important; }

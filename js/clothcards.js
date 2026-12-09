@@ -1,7 +1,7 @@
 /* 03 · Les rock stars : chaque cartel est un petit tissu crème, son texte est tissé dedans (dessiné dans la texture),
    si bien qu'il ondule et se froisse avec la toile quand le cartel arrive, repart, ou quand la souris passe dessus. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v73";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v74";
 
 const sec = document.getElementById("galerie"), pin = sec.querySelector(".pin");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;

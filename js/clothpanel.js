@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v73";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v74";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
@@ -65,7 +65,7 @@ function paint() {
 const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
 /* ---------- la toile ---------- */
-const cl = new Cloth(17, 13, 8, 6);
+const cl = new Cloth(17, 13, 8, 6); cl.k = 110;   // de la tenue : le texte reste lisible pendant l'arrivée
 for (let k = 0; k < cl.n; k++) cl.lag[k] = 1 - (k % cl.nx) / (cl.nx - 1);
 const u = { uPos: { value: cl.tex }, uGrid: { value: new THREE.Vector2(cl.nx, cl.ny) }, uMap: { value: tex }, uSolid: { value: 0 },
   uTint: { value: new THREE.Color(1, 1, 1) }, uDim: { value: 0 }, uAlpha: { value: 1 }, uThreads: { value: new THREE.Vector2(200, 150) } };
@@ -89,7 +89,7 @@ function prepare() {
 
 let box = null, dirty = 3, ready = false;
 function resize() {
-  const r = sec.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();
   renderer.setSize(r.width, r.height, false);
   camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
   if (ready) { box = paint(); dirty = 3; }
@@ -158,7 +158,7 @@ renderer.setAnimationLoop(() => {
   const to = { x, y, z: ZC, rz: 0, ry: 0 };
   const from = mobile ? { x, y: y - wc.h * .35, z: ZC - 1.5, rz: .08, ry: .2 } : { x: x + wc.w * .18, y: y - wc.h * .22, z: ZC - 2, rz: -.1, ry: .35 };
   for (let rep = 0; rep < (TS > 1 ? 4 : 1); rep++) cl.step(dt, (j, out) => {
-    const q = ease(cl01((s - cl.lag[j] * .5) / .5));
+    const q = ease(cl01((s - cl.lag[j] * .15) / .85));
     apply(mix(from, to, q), cl.L[j * 2], cl.L[j * 2 + 1], out, j * 3);
     out[j * 3 + 2] += breeze(cl.L[j * 2], cl.L[j * 2 + 1], T);
   }, W);
