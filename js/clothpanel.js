@@ -2,7 +2,7 @@
    Son contenu HTML est recopié dans la texture de la toile (texte, boutons, filets), si bien qu'il ondule avec elle ;
    le HTML reste en place, transparent, pour les liens, le clavier et les lecteurs d'écran. */
 import * as THREE from "three";
-import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v77";
+import { Cloth, VERT, FRAG, shTex } from "./cloth.js?v=v78";
 
 const sec = document.getElementById("billets"), el = sec.querySelector(".info");
 const mobile = matchMedia("(max-width: 860px), (max-aspect-ratio: 4/5)").matches;
